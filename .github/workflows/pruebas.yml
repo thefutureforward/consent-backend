@@ -14,6 +14,12 @@ on:
     tags: ["v*"]
   workflow_dispatch:
 
+# ubuntu-24.04 y no ubuntu-latest: latest ya es 26.04, y Playwright 1.56 (la
+# version del escaner en produccion, imagen playwright/python:v1.56.0-noble)
+# no tiene Chromium para 26.04. 24.04 es "noble", la misma base que produccion.
+# Cuando se suba Playwright en escaner/ y tests/requirements.txt, se puede
+# revisar si la nueva version ya soporta una Ubuntu mas nueva.
+
 permissions:
   contents: read
 
@@ -24,7 +30,7 @@ concurrency:
 jobs:
   backend:
     name: Backend y API
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     strategy:
       fail-fast: false
@@ -48,7 +54,7 @@ jobs:
 
   bundle:
     name: Bundle al dia con core.js
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -70,7 +76,7 @@ jobs:
 
   navegador:
     name: Banner, panel y escaner en Chromium
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
