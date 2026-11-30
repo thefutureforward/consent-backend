@@ -465,7 +465,10 @@
   .ck-t em{font-style:normal;font-weight:400;opacity:.65;margin-left:4px}
   .ck-pend{margin-left:auto;font-size:12px;font-weight:600;color:#8A5A00;
            background:#FFF4E5;border-radius:999px;padding:5px 11px}
-  .sug-deducida{background:#FFF4E5;color:#8A5A00;border-color:#F0D9AE}
+  /* .sug.sug-deducida y no .sug-deducida a secas: la regla .sug va mas abajo
+     con la misma especificidad y le pisaba el fondo, asi que la marca ambar
+     de "deducida" no se veia nunca (lo encontro tests/test_panel.py). */
+  .sug.sug-deducida{background:#FFF4E5;color:#8A5A00;border-color:#F0D9AE}
   /* El modal se centra en la ventana. Antes iba con margin:3vh auto, que en
      pantallas bajas lo pegaba al borde de arriba y la caja blanca se solapaba
      con la barra oscura: parecia que el modal estaba cortado. */
