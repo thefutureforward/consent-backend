@@ -1,0 +1,96 @@
+# Pruebas de release de Optward. Guia completa: tests/README.md
+#
+# Corren en cada PR y push a main o dev, en cada tag v* y a mano desde la
+# pestana Actions. Para que bloqueen el paso a produccion, marca los tres
+# trabajos como "required status checks" en la proteccion de la rama main
+# (Settings > Branches): asi un PR a main no se puede fusionar si algo falla.
+name: Pruebas
+
+on:
+  pull_request:
+    branches: [main, dev]
+  push:
+    branches: [main, dev]
+    tags: ["v*"]
+  workflow_dispatch:
+
+# ubuntu-24.04 y no ubuntu-latest: latest ya es 26.04, y Playwright 1.56 (la
+# version del escaner en produccion, imagen playwright/python:v1.56.0-noble)
+# no tiene Chromium para 26.04. 24.04 es "noble", la misma base que produccion.
+# Cuando se suba Playwright en escaner/ y tests/requirements.txt, se puede
+# revisar si la nueva version ya soporta una Ubuntu mas nueva.
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend y API
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: tests/requirements.txt
+      - run: pip install -r tests/requirements.txt
+      - name: Pruebas sin navegador (logica, API, smoke)
+        run: python -m pytest -m "not navegador" --ignore=tests/test_build.py --junitxml=resultado-backend.xml
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: resultado-backend-py${{ matrix.python }}
+          path: resultado-backend.xml
+
+  bundle:
+    name: Bundle al dia con core.js
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: packages/forward-consent/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: packages/forward-consent
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install "pytest>=8"
+      - name: Reconstruir y comparar byte a byte
+        env:
+          EXIGIR_BUILD: "1"
+        run: python -m pytest tests/test_build.py
+
+  navegador:
+    name: Banner, panel y escaner en Chromium
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: tests/requirements.txt
+      - run: pip install -r tests/requirements.txt
+      - run: python -m playwright install --with-deps chromium
+      - name: Pruebas en navegador
+        run: python -m pytest -m navegador --junitxml=resultado-navegador.xml
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: resultado-navegador
+          path: resultado-navegador.xml
