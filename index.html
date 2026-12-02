@@ -1,6 +1,50 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<!-- Consent Banner. In the <head>, first thing, only once -->
+<script>
+window.__consentConfig={siteId:"site_feebbe37",apiBase:"https://optward.com",consentVersion:"2026-12",autoBlock:[{"match":"googletagmanager.com","category":"analitica"},{"match":"google-analytics.com","category":"analitica"},{"match":"googleadservices.com","category":"marketing"},{"match":"doubleclick.net","category":"marketing"},{"match":"connect.facebook.net","category":"marketing"},{"match":"facebook.com/tr","category":"marketing"},{"match":"licdn.com","category":"marketing"},{"match":"ads.linkedin.com","category":"marketing"}]};
+(function(){var C=window.__consentConfig||{};
+var R=(C.autoBlock instanceof Array)?C.autoBlock.filter(function(r){return r&&r.mode!=="notify"}):[];
+var B={observer:null,blocked:[],rules:R,patched:true};window.__consentBlocker=B;
+if(!R.length)return;
+var TAGS={SCRIPT:1,IFRAME:1,IMG:1};
+function H(s){try{return new URL(s,location.href).hostname.toLowerCase()}catch(e){return ""}}
+function RUTA(s){try{return new URL(s,location.href).pathname.toLowerCase()}catch(e){return ""}}
+function hit(s){if(!s)return null;var h=H(s);if(!h||h===location.hostname.toLowerCase())return null;
+var ruta=null;
+for(var i=0;i<R.length;i++){var r=R[i];if(!r||!r.match)continue;var m=String(r.match).toLowerCase().replace(/^\*?\.?/,"");
+if(!(h===m||h.slice(-(m.length+1))==="."+m))continue;
+if(r.path){if(ruta===null)ruta=RUTA(s);var pre=String(r.path).toLowerCase();
+if(pre.charAt(0)!=="/")pre="/"+pre;if(ruta.indexOf(pre)!==0)continue}
+return r}return null}
+function kill(n,r){var s=n.getAttribute("src")||"";
+if(n.tagName==="SCRIPT"){n.type="text/plain";n.setAttribute("type","text/plain")}
+n.setAttribute("data-consent-src",s);n.setAttribute("data-consent-category",r.category||"");
+n.removeAttribute("src");B.blocked.push(s);return n}
+function barre(n){var q=n.querySelectorAll("script[src],iframe[src],img[src]");
+for(var i=0;i<q.length;i++){var rr=hit(q[i].getAttribute("src"));if(rr)kill(q[i],rr)}}
+function mira(n){if(!n)return;
+if(n.nodeType===11){if(n.querySelectorAll)barre(n);return}
+if(n.nodeType!==1)return;
+if(TAGS[n.tagName]){var r=hit(n.getAttribute("src"));if(r)kill(n,r)}
+if(n.querySelectorAll)barre(n)}
+function revisa(n){if(!R.length)return;try{mira(n)}catch(e){}}
+var P=Node.prototype,ap=P.appendChild,ib=P.insertBefore,rc=P.replaceChild;
+P.appendChild=function(n){revisa(n);return ap.call(this,n)};
+P.insertBefore=function(n,r){revisa(n);return ib.apply(this,arguments)};
+P.replaceChild=function(n,o){revisa(n);return rc.call(this,n,o)};
+var E=window.Element&&Element.prototype;
+if(E){["append","prepend","before","after","replaceWith"].forEach(function(k){
+var o=E[k];if(!o)return;E[k]=function(){for(var i=0;i<arguments.length;i++)revisa(arguments[i]);
+return o.apply(this,arguments)}});
+var ia=E.insertAdjacentElement;
+if(ia)E.insertAdjacentElement=function(p,n){revisa(n);return ia.call(this,p,n)}}
+B.observer=new MutationObserver(function(m){m.forEach(function(x){
+Array.prototype.forEach.call(x.addedNodes,revisa)})});
+B.observer.observe(document.documentElement,{childList:true,subtree:true});})();
+</script>
+<script src="https://optward.com/consent-banner.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Optward · Consent management that holds up</title>

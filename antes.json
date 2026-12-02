@@ -1,0 +1,2411 @@
+{
+ "base": "https://optward.com",
+ "sitios": {
+  "site_b3e864d5": {
+   "name": "Backup Reader",
+   "domain": "backupreader.com",
+   "publicKey": "pk_d60c127346a7071244250d2f1c1e5862",
+   "version": 3,
+   "config": {
+    "namespace": "fwc_consent",
+    "consentVersion": "2026-11",
+    "defaultLanguage": "es",
+    "languages": [
+     "es",
+     "en"
+    ],
+    "activeDeletion": true,
+    "manageScripts": false,
+    "policyUrl": "/privacyPolicy",
+    "policyNewTab": false,
+    "showAlwaysPill": true,
+    "colors": {
+     "ink": "#16233B",
+     "inkSoft": "#21344F",
+     "accent": "#2F7E6C",
+     "accentHover": "#2A7062",
+     "accentSoft": "#DCEEE9",
+     "accentPale": "#8FD3C2",
+     "text": "#16233B",
+     "textBright": "#FBF8F1",
+     "heading": "#16233B",
+     "body": "#3B4652",
+     "border": "#D3D8DE",
+     "borderStrong": "#8A94A0",
+     "switchOff": "#E7EAEE",
+     "pillFg": "#5A6673",
+     "pillBg": "transparent",
+     "cream": "#FBF8F1",
+     "panelBg": "#FBF8F1"
+    },
+    "fonts": {
+     "heading": "'IBM Plex Serif', Georgia, serif",
+     "body": "'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif",
+     "mono": "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
+    },
+    "webfont": false,
+    "cookiePatterns": [
+     "_ga",
+     "_gid",
+     "_gat",
+     "__utm",
+     "_gcl"
+    ],
+    "autoBlock": [],
+    "banner": {
+     "layout": "card",
+     "position": "bottom",
+     "align": "left",
+     "cardWidth": "460px",
+     "radius": "14px",
+     "padding": "22px 24px",
+     "gap": "16px",
+     "background": "#FFFFFF",
+     "color": "#16233B",
+     "shadow": "0 10px 30px rgba(22,35,59,.14)",
+     "border": "1px solid #D3D8DE",
+     "backdropOn": false,
+     "animate": true
+    },
+    "panel": {
+     "placement": "center",
+     "maxWidth": "480px",
+     "radius": "14px",
+     "showClose": true,
+     "background": "#FBF8F1",
+     "animate": true
+    },
+    "chip": {
+     "enabled": false
+    },
+    "trigger": {
+     "hash": "cookies",
+     "safety": true
+    },
+    "texts": {
+     "es": {
+      "eyebrow": "Usamos cookies",
+      "body": "Las necesarias mantienen tu sesión abierta. Con tu permiso, usamos otras para entender cómo se usa el sitio. Nunca leen tus chats.",
+      "policy": "Política de cookies",
+      "manage": "Elegir cuáles",
+      "reject": "Solo las necesarias",
+      "accept": "Aceptar todas",
+      "rejectOptional": "Solo las necesarias",
+      "panelEyebrow": "",
+      "panelTitle": "Elige tus cookies",
+      "panelIntro": "",
+      "always": "Siempre",
+      "save": "Guardar mi elección",
+      "chip": "Cookies",
+      "close": "Cerrar"
+     },
+     "en": {
+      "eyebrow": "We use cookies",
+      "body": "The necessary ones keep you signed in. With your permission, we use others to understand how the site is used. They never read your chats.",
+      "policy": "Cookie policy",
+      "manage": "Choose which",
+      "reject": "Necessary only",
+      "accept": "Accept all",
+      "rejectOptional": "Necessary only",
+      "panelEyebrow": "",
+      "panelTitle": "Choose your cookies",
+      "panelIntro": "",
+      "always": "Always",
+      "save": "Save my choice",
+      "chip": "Cookies",
+      "close": "Close"
+     }
+    },
+    "categories": [
+     {
+      "id": "esenciales",
+      "locked": true,
+      "label": {
+       "es": "Necesarias",
+       "en": "Necessary"
+      },
+      "desc": {
+       "es": "Mantienen tu sesión y recuerdan tu idioma.",
+       "en": "Keep you signed in and remember your language."
+      },
+      "signals": [
+       "functionality_storage",
+       "security_storage"
+      ]
+     },
+     {
+      "id": "analitica",
+      "locked": false,
+      "label": {
+       "es": "Analítica",
+       "en": "Analytics"
+      },
+      "desc": {
+       "es": "Cuántas personas visitan cada página. Datos agregados.",
+       "en": "How many people visit each page. Aggregated data."
+      },
+      "signals": [
+       "analytics_storage"
+      ]
+     },
+     {
+      "id": "preferencias",
+      "locked": false,
+      "label": {
+       "es": "Preferencias",
+       "en": "Preferences"
+      },
+      "desc": {
+       "es": "Recuerdan ajustes como el tema o el último chat abierto.",
+       "en": "Remember settings like the theme or the last chat you opened."
+      },
+      "signals": [
+       "personalization_storage"
+      ]
+     }
+    ],
+    "customCss": "/* BackupReader · 12a–12c. Tarjeta clara, título en serif, «Aceptar» y\n   «Solo las necesarias» del mismo tamaño y «Elegir cuáles» como enlace. */\n.cb-inner{background:#FFFFFF;color:#16233B;border:1px solid #D3D8DE;box-shadow:0 10px 30px rgba(22,35,59,.14)}\n.cb-eyebrow{color:#16233B;font-family:'IBM Plex Serif',Georgia,serif;font-size:19px;font-weight:500;letter-spacing:-.005em;text-transform:none;margin:0 0 4px}\n.cb-body{color:#3B4652;font-size:14px;line-height:1.5}\n.cb-body a{color:#2A7062}\n.cb-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-start;align-items:center}\n.cb-actions [data-a='accept']{order:1;background:#2F7E6C;color:#FBF8F1;border:0;border-radius:8px;padding:11px 20px;font-weight:600}\n.cb-actions [data-a='accept']:hover{background:#2A7062}\n.cb-actions [data-a='reject']{order:2;background:transparent;color:#16233B;border:1.5px solid #16233B;border-radius:8px;padding:10px 20px;font-weight:500}\n.cb-actions [data-a='manage'].cb-ghost{order:3;flex-basis:100%;text-align:left;background:transparent !important;color:#2A7062 !important;border:0 !important;padding:4px 0 !important;font-weight:600}\n/* Móvil: hoja inferior pegada al borde, botones apilados a ancho completo. */\n@media (max-width:720px){\n  .cb-banner{left:0 !important;right:0 !important;bottom:0 !important;transform:none !important;width:100% !important}\n  .cb-inner{border-radius:18px 18px 0 0;border-left:0;border-right:0;border-bottom:0;padding:22px 20px 24px}\n  .cb-actions{flex-direction:column;align-items:stretch}\n  .cb-actions .cb-btn{width:100%;text-align:center;padding:14px 18px;font-size:15px}\n  .cb-actions [data-a='manage'].cb-ghost{align-self:center;width:auto;text-align:center !important;padding:8px 12px !important}\n}\n/* 12b: «Elige tus cookies». Diálogo centrado en escritorio; hoja inferior en\n   móvil. Solo el botón «Guardar mi elección» abajo. */\n.cb-panel{background:#FBF8F1;border-radius:14px}\n.cb-eyebrow2,.cb-intro{display:none}\n.cb-head{padding:22px 24px 14px;border-bottom:1px solid #D3D8DE}\n.cb-panel h2{font-family:'IBM Plex Serif',Georgia,serif;font-size:21px;font-weight:500;color:#16233B}\n.cb-row{padding:16px 24px;border-bottom:1px solid #E7EAEE}\n.cb-row strong{font-size:15px;font-weight:600;color:#16233B}\n.cb-row span{color:#3B4652}\n.cb-pill{background:transparent;color:#5A6673;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.1em}\n.cb-foot{background:transparent;padding:18px 24px 22px}\n.cb-foot .cb-outline,.cb-foot .cb-text{display:none}\n.cb-foot-right{width:100%}\n.cb-save{width:100%;padding:14px 18px;font-size:15px;border-radius:8px}\n@media (max-width:720px){\n  .cb-overlay{align-items:flex-end;padding:0}\n  .cb-panel{width:100%;max-width:100%;border-radius:18px 18px 0 0;max-height:88vh}\n  .cb-panel:before{content:'';display:block;width:40px;height:4px;border-radius:2px;background:#D3D8DE;margin:10px auto 0}\n}"
+   },
+   "get_status": 200,
+   "api_config_status": 200,
+   "instalado": "si"
+  },
+  "site_8f5ef439": {
+   "name": "Deep Centered",
+   "domain": "dcmhstg.wpenginepowered.com",
+   "publicKey": "pk_b09d942d285fb1230a4d0545a683f9fa",
+   "version": 15,
+   "config": {
+    "namespace": "fwc_consent",
+    "consentVersion": "2025-01",
+    "defaultLanguage": "en",
+    "activeDeletion": true,
+    "manageScripts": false,
+    "colors": {
+     "ink": "#FFFFFF",
+     "inkSoft": "#21344F",
+     "accent": "#8D939D",
+     "accentHover": "#BCBCBC",
+     "accentSoft": "#DCEEE9",
+     "accentPale": "#14243D",
+     "text": "#14243D",
+     "textBright": "#FBF8F1",
+     "heading": "#16233B",
+     "body": "#5A6673",
+     "border": "#D3D8DE",
+     "borderStrong": "#8A94A0",
+     "switchOff": "#E7EAEE",
+     "pillFg": "#3E6B54",
+     "pillBg": "#E1EBE3",
+     "cream": "#F5F0E6",
+     "panelBg": "#FFFFFF"
+    },
+    "fonts": {
+     "heading": "inherit",
+     "body": "inherit",
+     "mono": "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
+    },
+    "webfont": false,
+    "cookiePatterns": [
+     {
+      "match": "_ga",
+      "category": "analitica"
+     },
+     {
+      "match": "_gid",
+      "category": "analitica"
+     },
+     {
+      "match": "_gat",
+      "category": "analitica"
+     },
+     {
+      "match": "__utm",
+      "category": "analitica"
+     },
+     {
+      "match": "_gcl",
+      "category": "marketing"
+     },
+     {
+      "match": "_gd1792527024456",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1792613190307",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1792680408363",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1792680412004",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1792680427703",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1792680431624",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1792680542093",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1792680559495",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1792681207558",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1792681220765",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1792688300665",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1792688315162",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1792688317388",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1792688319517",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1792688324432",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1792688326260",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1792689050353",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1792693103129",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1792785016476",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1792785294039",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1792785505355",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1792785507362",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1792785561300",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1792785945165",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1792786576736",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1792786586356",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1792786588534",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1792786597735",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1792786642331",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1792786651540",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1792786694730",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1792786825507",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1792786898290",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1792786917057",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1792786953194",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1792786973449",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1792786991672",
+      "category": "analitica"
+     },
+     {
+      "match": "_gd1793032369217",
+      "category": "analitica"
+     }
+    ],
+    "autoBlock": [],
+    "texts": {
+     "es": {
+      "panelEyebrow": "Tu control",
+      "panelTitle": "Gestiona tus cookies",
+      "panelIntro": "Las esenciales no se pueden desactivar. Lo demas lo decides tu.",
+      "rejectOptional": "Rechazar las opcionales",
+      "accept": "Aceptar todas",
+      "save": "Guardar preferencias"
+     },
+     "en": {
+      "policy": "Privacy Policy"
+     }
+    },
+    "categories": [
+     {
+      "id": "esenciales",
+      "locked": true,
+      "label": {
+       "es": "Esenciales y medicion del sitio",
+       "en": "Essential and site measurement"
+      },
+      "desc": {
+       "es": "Hacen que el sitio funcione, recuerdan tu eleccion, registran las solicitudes de cita y llamadas (WhatConverts) y prueban mejoras del sitio (Convert). Nunca se venden ni se usan para publicidad.",
+       "en": "Keep the site working, remember your choice, record appointment requests and calls (WhatConverts) and test site improvements (Convert). Never sold or used for advertising."
+      },
+      "signals": [
+       "functionality_storage",
+       "security_storage"
+      ]
+     },
+     {
+      "id": "analitica",
+      "locked": false,
+      "label": {
+       "es": "Analitica",
+       "en": "Analytics"
+      },
+      "desc": {
+       "es": "Google Analytics: nos ayuda a entender como se usa el sitio.",
+       "en": "Google Analytics: helps us understand how visitors use the site."
+      },
+      "signals": [
+       "analytics_storage"
+      ]
+     },
+     {
+      "id": "marketing",
+      "locked": false,
+      "label": {
+       "es": "Marketing",
+       "en": "Marketing"
+      },
+      "desc": {
+       "es": "Medicion y remarketing de Google Ads.",
+       "en": "Google Ads measurement and remarketing."
+      },
+      "signals": [
+       "personalization_storage"
+      ]
+     }
+    ],
+    "brand": {
+     "fuente": "site",
+     "color": "#DDDDDD",
+     "fondo": "light",
+     "esquinas": "redondeadas"
+    },
+    "banner": {
+     "background": "#FFFFFF",
+     "color": "#14243D",
+     "radius": "16px"
+    },
+    "buttons": {
+     "radius": "999px",
+     "accept": {
+      "background": "#DDDDDD",
+      "color": "#14243D"
+     },
+     "save": {
+      "background": "#8D939D",
+      "color": "#14243D"
+     },
+     "equalWeight": true
+    },
+    "panel": {
+     "radius": "20px"
+    },
+    "switchStyle": {
+     "radius": "999px",
+     "on": "#8D939D"
+    },
+    "autoDetectLanguage": false,
+    "cookieDiscovery": true,
+    "policyUrl": {
+     "es": "/privacy-policy/",
+     "en": "/privacy-policy/"
+    }
+   },
+   "get_status": 200,
+   "api_config_status": 200,
+   "instalado": "no encontrado (HTTP 404)"
+  },
+  "site_c2252383": {
+   "name": "EDG - Test",
+   "domain": "5ywucc0t.modx.dev,edgnyc.com",
+   "publicKey": "pk_e59ce98c05dc60092e0fc44163516987",
+   "version": 43,
+   "config": {
+    "namespace": "fwc_consent",
+    "consentVersion": "2025-01",
+    "defaultLanguage": "en",
+    "activeDeletion": true,
+    "manageScripts": false,
+    "colors": {
+     "ink": "#16233B",
+     "inkSoft": "#21344F",
+     "accent": "#1740c4",
+     "accentHover": "#1234a3",
+     "accentSoft": "#DCEEE9",
+     "accentPale": "#a0b0e5",
+     "text": "#FFFFFF",
+     "textBright": "#FFFFFF",
+     "heading": "#FFFFFF",
+     "body": "#eceef0",
+     "border": "#55606f",
+     "borderStrong": "#8A94A0",
+     "switchOff": "#E7EAEE",
+     "pillFg": "#FFFFFF",
+     "pillBg": "#4a5768",
+     "cream": "#2b384b",
+     "panelBg": "#1b2534"
+    },
+    "fonts": {
+     "heading": "'NeueHaasGroteskText', 'Helvetica Neue', Helvetica, Arial, sans-serif",
+     "body": "'NeueHaasGroteskText', 'Helvetica Neue', Helvetica, Arial, sans-serif",
+     "mono": "'NeueHaasGroteskText', 'Helvetica Neue', Helvetica, Arial, sans-serif"
+    },
+    "webfont": false,
+    "typography": {
+     "eyebrow": {
+      "family": "body",
+      "size": "13px",
+      "weight": 600,
+      "lineHeight": 1.2,
+      "letterSpacing": "0",
+      "transform": "uppercase"
+     },
+     "bannerText": {
+      "family": "body",
+      "size": "16px",
+      "weight": 400,
+      "lineHeight": 1.5
+     },
+     "panelTitle": {
+      "family": "body",
+      "size": "28px",
+      "weight": 700,
+      "lineHeight": 1.2,
+      "letterSpacing": "-.015em"
+     },
+     "panelIntro": {
+      "family": "body",
+      "size": "14px",
+      "weight": 400,
+      "lineHeight": 1.6
+     },
+     "catName": {
+      "family": "body",
+      "size": "16px",
+      "weight": 700
+     },
+     "catDesc": {
+      "family": "body",
+      "size": "14px",
+      "weight": 400,
+      "lineHeight": 1.55
+     },
+     "button": {
+      "family": "body",
+      "size": "16px",
+      "weight": 500,
+      "lineHeight": 1
+     },
+     "chip": {
+      "family": "body",
+      "size": "12.5px",
+      "weight": 700,
+      "letterSpacing": ".08em",
+      "transform": "uppercase"
+     }
+    },
+    "banner": {
+     "radius": "0",
+     "background": "#2b384b",
+     "color": "#cccfd4",
+     "border": "0",
+     "shadow": "none",
+     "padding": "24px",
+     "margin": "0",
+     "maxWidth": "560px",
+     "gap": "24px",
+     "copyGap": "8px",
+     "layout": "card",
+     "position": "center",
+     "align": "right",
+     "backdropOn": false,
+     "backdrop": "rgba(0,0,0,.7)",
+     "backdropCustom": "rgba(0, 0, 0, 0.7)",
+     "centeredWidth": "560px",
+     "inset": "24px",
+     "cardWidth": "490px"
+    },
+    "panel": {
+     "radius": "0",
+     "background": "#1b2534",
+     "overlay": "rgba(8,12,20,.72)",
+     "footLayout": "stacked",
+     "shadow": "none",
+     "maxWidth": "600px",
+     "headPadding": "30px 30px 24px",
+     "rowPadding": "22px 30px",
+     "footPadding": "24px 30px 26px",
+     "placement": "center"
+    },
+    "buttons": {
+     "radius": "0",
+     "padding": "12px 20px",
+     "accept": {
+      "background": "#1740c4",
+      "color": "#FFFFFF",
+      "border": "0",
+      "weight": 500
+     },
+     "reject": {
+      "background": "#eceef0",
+      "color": "#1740c4",
+      "border": "0",
+      "weight": 500
+     },
+     "customize": {
+      "background": "transparent",
+      "color": "#eceef0",
+      "border": "0",
+      "size": "16px",
+      "weight": 400,
+      "padding": "0",
+      "underline": true
+     },
+     "save": {
+      "background": "#1740c4",
+      "color": "#FFFFFF",
+      "border": "0",
+      "weight": 500
+     }
+    },
+    "switchStyle": {
+     "shape": "switch",
+     "width": "46px",
+     "height": "24px",
+     "radius": "0",
+     "knobRadius": "0",
+     "inset": "3px",
+     "on": "#1b2534",
+     "off": "#263041",
+     "border": "1px solid #7d8a9c",
+     "onBorder": "#1740c4",
+     "locked": "#2b384b",
+     "lockedBorder": "#a0b0e5",
+     "knob": "#E7EAEE",
+     "knobOn": "#a0b0e5"
+    },
+    "chip": {
+     "enabled": false,
+     "mode": "both",
+     "image": "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23FFFFFF'%3E%3Cpath d='M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5Z'/%3E%3Ccircle cx='9' cy='9.4' r='1.6' fill='%232b384b'/%3E%3Ccircle cx='8.3' cy='15.2' r='1.5' fill='%232b384b'/%3E%3Ccircle cx='14.3' cy='15' r='1.5' fill='%232b384b'/%3E%3C/svg%3E",
+     "imageSize": "19px",
+     "imageAlt": "Cookies",
+     "position": "bottom-left",
+     "offsetX": "0px",
+     "offsetY": "0px",
+     "padding": "13px 18px",
+     "radius": "0",
+     "gap": "11px",
+     "background": "#2b384b",
+     "color": "#FFFFFF",
+     "border": "1px solid #5A6673",
+     "shadow": "none"
+    },
+    "cookiePatterns": [
+     {
+      "match": "_ga",
+      "category": "analitica"
+     },
+     {
+      "match": "_gid"
+     },
+     {
+      "match": "_gat"
+     },
+     {
+      "match": "__utm"
+     },
+     {
+      "match": "_gcl"
+     }
+    ],
+    "autoBlock": [
+     {
+      "match": "googletagmanager.com",
+      "category": "analitica"
+     },
+     {
+      "match": "google-analytics.com",
+      "category": "analitica"
+     }
+    ],
+    "texts": {
+     "es": {
+      "panelEyebrow": "Tu control",
+      "panelTitle": "Gestiona tus cookies",
+      "panelIntro": "Las esenciales no se pueden desactivar. Lo demas lo decides tu.",
+      "rejectOptional": "Rechazar las opcionales",
+      "accept": "Aceptar todas",
+      "save": "Guardar preferencias"
+     }
+    },
+    "categories": [
+     {
+      "id": "esenciales",
+      "locked": true,
+      "label": {
+       "es": "Esenciales",
+       "en": "Essential"
+      },
+      "desc": {
+       "es": "Mantienen tu sesion activa y recuerdan tu consentimiento.",
+       "en": "Keep your session active and remember your choice."
+      },
+      "signals": [
+       "functionality_storage",
+       "security_storage"
+      ]
+     },
+     {
+      "id": "analitica",
+      "locked": false,
+      "label": {
+       "es": "Analitica anonima",
+       "en": "Anonymous analytics"
+      },
+      "desc": {
+       "es": "Metricas agregadas de uso. Sin perfiles publicitarios.",
+       "en": "Aggregated usage metrics. No advertising profiles."
+      },
+      "signals": [
+       "analytics_storage"
+      ]
+     },
+     {
+      "id": "preferencias",
+      "locked": false,
+      "label": {
+       "es": "Preferencias",
+       "en": "Preferences"
+      },
+      "desc": {
+       "es": "Recuerdan tu idioma y ajustes de interfaz.",
+       "en": "Remember your language and interface settings."
+      },
+      "signals": [
+       "personalization_storage"
+      ]
+     }
+    ],
+    "autoDetectLanguage": false,
+    "cookieDiscovery": true,
+    "customCss": "/* --- EDG: lo que no tiene clave de configuracion --- */\n\n/* El velo aprieta a 16px laterales en movil; banner.inset da los 24px de\n   escritorio y aqui solo se corrige el estrecho. */\n@media (max-width:767px){ .cb-banner{ padding:24px 16px } }\n\n/* Medida de lectura del cuerpo. */\n.cb-body{ max-width:52ch }\n\n/* Fila de acciones: Customize anclado a la izquierda, los dos botones a la\n   derecha. El bundle la trae a 10px y en flex-end, falta el ancla. */\n.cb-actions{ gap:12px; align-items:center; justify-content:flex-end }\n.cb-actions .cb-ghost:first-child{ margin-right:auto }\n\n/* Customize: subrayado permanente con offset de 4px (el bundle solo lo pone\n   al pasar por encima) y el hover vira a --light-blue. */\n.cb-actions .cb-ghost:first-child{\n  text-decoration:underline; text-underline-offset:4px; line-height:1;\n  transition:color .3s;\n}\n.cb-actions .cb-ghost:first-child:hover{ color:#a0b0e5 }\n\n/* Los dos botones: misma altura y mismo peso visual. */\n.cb-actions .cb-ghost:not(:first-child),.cb-actions .cb-accept{\n  line-height:1; transition:background-color .3s,color .3s;\n  display:inline-flex; align-items:center; justify-content:center;\n}\n.cb-actions .cb-ghost:not(:first-child):hover{ background:#FFFFFF; color:#1740c4 }\n\n/* Accept: flecha de 12x12 a 12px del texto, que se desvanece en el hover. */\n.cb-actions .cb-accept{ gap:12px }\n.cb-actions .cb-accept::after{\n  content:\"\"; width:12px; height:12px; flex:0 0 12px; opacity:1;\n  transition:opacity .4s; background-repeat:no-repeat; background-size:12px 12px;\n  background-image:url(\"data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23ffffff' stroke-width='1.6'%3E%3Cpath d='M1 6h9M6 2l4 4-4 4'/%3E%3C/svg%3E\");\n}\n.cb-actions .cb-accept:hover{ background:#FFFFFF; color:#1740c4 }\n.cb-actions .cb-accept:hover::after{ opacity:0 }\n\n/* Por debajo de 480px Customize ocupa su propia fila y los dos botones se\n   reparten la siguiente al 50%. */\n@media (max-width:479px){\n  .cb-actions{ flex-wrap:wrap }\n  .cb-actions .cb-ghost:first-child{ flex:1 1 100%; margin-right:0; text-align:left }\n  /* min-width:0 es lo que les deja encogerse por debajo de su propio texto;\n     sin el, en pantallas muy estrechas se apilan en vez de repartirse. */\n  .cb-actions .cb-ghost:not(:first-child),.cb-actions .cb-accept{\n    flex:1 1 0; min-width:0; text-align:center; white-space:nowrap }\n}\n\n/* --- panel de preferencias --- */\n\n/* El rotulo del panel sale de colors.accentHover, que es el hover del boton\n   de aceptar, asi que no puede tomar su color de ahi. */\n.cb-eyebrow2{ color:#a0b0e5 }\n\n/* \"Always on\": la clase viene fija en mono, 9px y versalitas. */\n.cb-row .t .cb-pill{\n  font-family:'NeueHaasGroteskText','Helvetica Neue',Helvetica,Arial,sans-serif;\n  font-size:12px; font-weight:600; letter-spacing:0; text-transform:none;\n  padding:5px 10px; border-radius:2px;\n}\n\n/* \"Accept all\" del panel es .cb-text, que no pasa por la funcion de botones. */\n.cb-text{ text-decoration:underline; text-underline-offset:4px }\n\n/* Rechazar, en el panel, pesa lo mismo que aceptar: su propia fila a todo el\n   ancho (eso lo da panel.footLayout) y en solido, no fantasma. */\n.cb-foot .cb-outline{\n  background:#EFF1F4; border-color:#EFF1F4; color:#1740c4;\n  font-weight:600; padding:14px 18px;\n}\n.cb-foot .cb-outline:hover{ background:#FFFFFF; border-color:#FFFFFF }\n.cb-foot .cb-text{ color:#FFFFFF; padding-left:0 }",
+    "showAlwaysPill": false,
+    "trigger": {
+     "safety": true
+    },
+    "consentMode": {
+     "enabled": false
+    }
+   },
+   "get_status": 200,
+   "api_config_status": 200,
+   "instalado": "no carga (<urlopen error [Errno 11001] getaddrinfo)"
+  },
+  "site_96f11205": {
+   "name": "Fermat - Test",
+   "domain": "io0jmtoz.modx.dev,b2agqowb.modx.dev,fcm.com",
+   "publicKey": "pk_24de4ffdfc64c70b705c2cd861391e53",
+   "version": 35,
+   "config": {
+    "namespace": "fwc_consent",
+    "consentVersion": "2025-01",
+    "defaultLanguage": "en",
+    "autoDetectLanguage": false,
+    "activeDeletion": true,
+    "manageScripts": false,
+    "cookieDiscovery": true,
+    "webfont": false,
+    "showEyebrow": true,
+    "showAlwaysPill": false,
+    "colors": {
+     "ink": "#272A2D",
+     "inkSoft": "#3A3E42",
+     "accent": "#F26532",
+     "accentHover": "#F26532",
+     "accentSoft": "#3A3E42",
+     "accentPale": "#F26532",
+     "text": "#FFFFFF",
+     "textBright": "#FFFFFF",
+     "heading": "#FFFFFF",
+     "body": "#D5D7D8",
+     "border": "#565A5E",
+     "borderStrong": "#7D8082",
+     "switchOff": "#272A2D",
+     "pillFg": "#B4B8BA",
+     "pillBg": "#272A2D",
+     "cream": "#272A2D",
+     "panelBg": "#272A2D"
+    },
+    "fonts": {
+     "heading": "source_serif_pro_extralight, 'Source Serif Pro', Georgia, serif",
+     "body": "'Source Sans Pro', system-ui, -apple-system, 'Segoe UI', sans-serif",
+     "mono": "'Source Sans Pro', system-ui, -apple-system, 'Segoe UI', sans-serif"
+    },
+    "typography": {
+     "eyebrow": {
+      "family": "body",
+      "size": "12px",
+      "weight": 400,
+      "letterSpacing": "1.86px",
+      "transform": "uppercase"
+     },
+     "bannerText": {
+      "family": "body",
+      "size": "17px",
+      "weight": 300,
+      "lineHeight": 1.5
+     },
+     "panelTitle": {
+      "family": "heading",
+      "size": "40px",
+      "weight": 300,
+      "lineHeight": 1.15,
+      "letterSpacing": "0"
+     },
+     "panelIntro": {
+      "family": "body",
+      "size": "17px",
+      "weight": 300,
+      "lineHeight": 1.5
+     },
+     "catName": {
+      "family": "body",
+      "size": "12px",
+      "weight": 700,
+      "letterSpacing": "1.86px",
+      "transform": "uppercase"
+     },
+     "catDesc": {
+      "family": "body",
+      "size": "16px",
+      "weight": 300,
+      "lineHeight": 1.5
+     },
+     "button": {
+      "family": "body",
+      "size": "12px",
+      "weight": 400,
+      "letterSpacing": "1.86px",
+      "transform": "uppercase"
+     },
+     "chip": {
+      "family": "body",
+      "size": "12px",
+      "weight": 400,
+      "letterSpacing": "1.86px",
+      "transform": "uppercase"
+     }
+    },
+    "banner": {
+     "layout": "card",
+     "position": "bottom",
+     "align": "right",
+     "inset": "",
+     "cardWidth": "460px",
+     "centeredWidth": "520px",
+     "maxWidth": "1172px",
+     "padding": "30px 32px 26px",
+     "margin": "0 20px 20px",
+     "radius": "0",
+     "gap": "24px",
+     "copyGap": "8px",
+     "background": "#272A2D",
+     "color": "#FFFFFF",
+     "border": "1px solid #565A5E",
+     "shadow": "0 20px 60px rgba(0,0,0,.35)",
+     "backdropOn": false,
+     "animate": true
+    },
+    "panel": {
+     "placement": "center",
+     "footLayout": "row",
+     "maxWidth": "620px",
+     "maxHeight": "92vh",
+     "radius": "0",
+     "headPadding": "40px 40px 28px",
+     "rowPadding": "24px 40px",
+     "footPadding": "26px 40px 36px",
+     "rowGap": "20px",
+     "background": "#272A2D",
+     "overlay": "rgba(0,0,0,.55)",
+     "shadow": "0 30px 80px rgba(0,0,0,.45)",
+     "animate": true
+    },
+    "buttons": {
+     "radius": "0",
+     "padding": "12px 0 11px",
+     "equalWeight": false,
+     "accept": {
+      "background": "transparent",
+      "color": "#FFFFFF",
+      "border": "0",
+      "weight": 400
+     },
+     "reject": {
+      "background": "transparent",
+      "color": "#FFFFFF",
+      "border": "0",
+      "weight": 400
+     },
+     "customize": {
+      "background": "transparent",
+      "color": "#FFFFFF",
+      "border": "0",
+      "weight": 400
+     },
+     "save": {
+      "background": "transparent",
+      "color": "#F26532",
+      "border": "0",
+      "weight": 400
+     }
+    },
+    "switchStyle": {
+     "shape": "switch",
+     "width": "44px",
+     "height": "24px",
+     "radius": "100px",
+     "knobRadius": "50%",
+     "inset": "3px",
+     "on": "#F26532",
+     "off": "#272A2D",
+     "border": "1px solid #FFFFFF",
+     "onBorder": "#F26532",
+     "locked": "#3A3E42",
+     "lockedBorder": "#565A5E",
+     "knob": "#FFFFFF",
+     "knobOn": ""
+    },
+    "chip": {
+     "enabled": false,
+     "mode": "image",
+     "image": "",
+     "imageSize": "18px",
+     "imageAlt": "Cookies",
+     "position": "bottom-left",
+     "offsetX": "16px",
+     "offsetY": "16px",
+     "padding": "8px 13px",
+     "radius": "0",
+     "gap": "7px",
+     "background": "#272A2D",
+     "color": "#FFFFFF",
+     "border": "1px solid #565A5E",
+     "shadow": "none"
+    },
+    "policyUrl": "",
+    "policyNewTab": true,
+    "cookiePatterns": [
+     {
+      "match": "_ga",
+      "category": "analitica"
+     },
+     {
+      "match": "_gid",
+      "category": "analitica"
+     },
+     {
+      "match": "_gat",
+      "category": "analitica"
+     },
+     {
+      "match": "__utm",
+      "category": "analitica"
+     },
+     {
+      "match": "_gcl",
+      "category": "analitica"
+     }
+    ],
+    "autoBlock": [
+     {
+      "match": "googletagmanager.com",
+      "category": "analitica"
+     },
+     {
+      "match": "google-analytics.com",
+      "category": "analitica"
+     }
+    ],
+    "texts": {},
+    "categories": [
+     {
+      "id": "esenciales",
+      "locked": true,
+      "granted": true,
+      "label": {
+       "en": "Essential",
+       "es": "Esenciales"
+      },
+      "desc": {
+       "en": "Keep your session active and remember your choice.",
+       "es": "Mantienen tu sesion activa y recuerdan tu consentimiento."
+      },
+      "signals": [
+       "functionality_storage",
+       "security_storage"
+      ]
+     },
+     {
+      "id": "analitica",
+      "locked": false,
+      "granted": false,
+      "label": {
+       "en": "Anonymous analytics",
+       "es": "Analitica anonima"
+      },
+      "desc": {
+       "en": "Aggregated usage metrics. No advertising profiles.",
+       "es": "Metricas agregadas de uso. Sin perfiles publicitarios."
+      },
+      "signals": [
+       "analytics_storage"
+      ]
+     },
+     {
+      "id": "preferencias",
+      "locked": false,
+      "granted": false,
+      "label": {
+       "en": "Preferences",
+       "es": "Preferencias"
+      },
+      "desc": {
+       "en": "Remember your language and interface settings.",
+       "es": "Recuerdan tu idioma y ajustes de interfaz."
+      },
+      "signals": [
+       "personalization_storage"
+      ]
+     }
+    ],
+    "customCss": ".cb-body a{color:#FFFFFF;text-decoration-thickness:1px}\n\n/* Fila de acciones del banner: rejilla de dos columnas; Customize baja a su\n   propia fila (order:3) y los dos botones comparten la de arriba. */\n.cb-banner .cb-actions{display:grid;grid-template-columns:1fr 1fr;column-gap:28px;row-gap:10px;align-items:end}\n.cb-banner .cb-actions .cb-btn{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;background:transparent;color:#FFFFFF;border:0;border-bottom:1px solid #7D8082;border-radius:0;padding:12px 0 11px;text-align:left;text-decoration:none}\n.cb-banner .cb-actions .cb-btn:hover{border-bottom-color:#FFFFFF;background:transparent;text-decoration:none}\n.cb-banner .cb-actions .cb-btn:first-child{grid-column:1/-1;order:3;width:auto;justify-self:start;border-bottom:0;padding:8px 0 0;color:#C9CCCE}\n.cb-banner .cb-actions .cb-btn:first-child:hover{color:#FFFFFF}\n\n/* Flecha en circulo, heredando currentColor: en el banner la llevan los dos\n   botones; en el panel, solo Save. */\n.cb-actions .cb-btn:not(:first-child)::after,.cb-save::after{content:'→';flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border:1px solid currentColor;border-radius:50%;font-size:13px;line-height:1;letter-spacing:0}\n\n/* --- pie del panel --- */\n.cb-foot,.cb-foot-right{align-items:flex-end}\n.cb-foot .cb-btn2{display:inline-flex;align-items:center;gap:14px;background:transparent;color:#FFFFFF;border:0;border-bottom:1px solid #7D8082;border-radius:0;padding:12px 0 11px;text-decoration:none}\n.cb-foot .cb-btn2:hover{border-bottom-color:#FFFFFF;background:transparent;text-decoration:none}\n.cb-foot .cb-save{color:#F26532;border-bottom-color:#F26532;padding-bottom:6px}\n.cb-foot .cb-save:hover{color:#FFFFFF;border-bottom-color:#FFFFFF}\n.cb-foot-right{gap:28px}\n\n.cb-row .t .cb-pill{background:transparent;padding:0;margin-left:14px;border-radius:0;font-size:10px;letter-spacing:1.6px}\n\n.cb-btn:focus-visible,.cb-btn2:focus-visible,.cb-chip:focus-visible,.cb-sw:focus-visible{outline:2px solid #FFFFFF;outline-offset:3px;box-shadow:none}\n\n@media (max-width:520px){.cb-banner .cb-actions{grid-template-columns:1fr}}",
+    "trigger": {
+     "safety": false
+    },
+    "consentMode": {
+     "enabled": false
+    }
+   },
+   "get_status": 200,
+   "api_config_status": 200,
+   "instalado": "si"
+  },
+  "site_a3aca252": {
+   "name": "Ferris dev",
+   "domain": "pjgnvbu.modx.dev",
+   "publicKey": "pk_2f0f6ba487118ec460cf90df02acb3e8",
+   "version": 12,
+   "config": {
+    "namespace": "fwc_consent",
+    "consentVersion": "2025-01",
+    "defaultLanguage": "en",
+    "activeDeletion": true,
+    "manageScripts": false,
+    "colors": {
+     "ink": "#FFFFFF",
+     "inkSoft": "#6B7370",
+     "accent": "#000000",
+     "accentHover": "#4D4D4D",
+     "accentSoft": "#F2F2F2",
+     "accentPale": "#000000",
+     "text": "#000000",
+     "textBright": "#FFFFFF",
+     "heading": "#000000",
+     "body": "#6B7370",
+     "border": "#E3E3E3",
+     "borderStrong": "#6B7370",
+     "switchOff": "#E3E3E3",
+     "pillFg": "#000000",
+     "pillBg": "#F2F2F2",
+     "cream": "#F7F7F7",
+     "panelBg": "#FFFFFF"
+    },
+    "fonts": {
+     "heading": "Graphik, 'Hanken Grotesk', 'Helvetica Neue', Helvetica, Arial, sans-serif",
+     "body": "Graphik, 'Hanken Grotesk', 'Helvetica Neue', Helvetica, Arial, sans-serif",
+     "mono": "Graphik, 'Hanken Grotesk', 'Helvetica Neue', Helvetica, Arial, sans-serif"
+    },
+    "webfont": false,
+    "cookiePatterns": [],
+    "autoBlock": [
+     {
+      "match": "js.hs-scripts.com",
+      "category": "analitica"
+     },
+     {
+      "match": "js.hs-banner.com",
+      "category": "analitica"
+     },
+     {
+      "match": "js.hs-analytics.net",
+      "category": "analitica"
+     },
+     {
+      "match": "js.hsforms.net",
+      "category": "analitica"
+     },
+     {
+      "match": "googletagmanager.com",
+      "category": "analitica"
+     },
+     {
+      "match": "google-analytics.com",
+      "category": "analitica"
+     },
+     {
+      "match": "connect.facebook.net",
+      "category": "analitica"
+     },
+     {
+      "match": "snap.licdn.com",
+      "category": "analitica"
+     },
+     {
+      "match": "analytics.tiktok.com",
+      "category": "analitica"
+     },
+     {
+      "match": "clarity.ms",
+      "category": "analitica"
+     },
+     {
+      "match": "player.vimeo.com",
+      "category": "analitica"
+     },
+     {
+      "match": "youtube.com",
+      "category": "analitica"
+     },
+     {
+      "match": "ytimg.com",
+      "category": "analitica"
+     },
+     {
+      "match": "googleadservices.com",
+      "category": "analitica"
+     },
+     {
+      "match": "googlesyndication.com",
+      "category": "analitica"
+     },
+     {
+      "match": "doubleclick.net",
+      "category": "analitica"
+     }
+    ],
+    "texts": {
+     "es": {
+      "panelEyebrow": "Tu control",
+      "panelTitle": "Gestiona tus cookies",
+      "panelIntro": "Las esenciales no se pueden desactivar. Lo demas lo decides tu.",
+      "rejectOptional": "RECHAZAR",
+      "accept": "ACEPTAR",
+      "save": "Guardar preferencias",
+      "manage": "PERSONALIZAR",
+      "policy": "Más información",
+      "reject": "SOLO NECESARIAS",
+      "body": "Utilizamos cookies para ofrecerte la mejor experiencia de usuario.",
+      "eyebrow": " "
+     },
+     "en": {
+      "body": "We're using cookies to deliver you the best user experience.",
+      "policy": "Learn More",
+      "accept": "ACCEPT",
+      "reject": "REJECT",
+      "manage": "CUSTOMIZE",
+      "eyebrow": " "
+     }
+    },
+    "categories": [
+     {
+      "id": "esenciales",
+      "locked": true,
+      "label": {
+       "es": "Esenciales",
+       "en": "Essential"
+      },
+      "desc": {
+       "es": "Mantienen tu sesion activa y recuerdan tu consentimiento.",
+       "en": "Keep your session active and remember your choice."
+      },
+      "signals": [
+       "functionality_storage",
+       "security_storage"
+      ]
+     },
+     {
+      "id": "analitica",
+      "locked": false,
+      "label": {
+       "es": "Analitica anonima",
+       "en": "Anonymous analytics"
+      },
+      "desc": {
+       "es": "Metricas agregadas de uso. Sin perfiles publicitarios.",
+       "en": "Aggregated usage metrics. No advertising profiles."
+      },
+      "signals": [
+       "analytics_storage"
+      ]
+     },
+     {
+      "id": "preferencias",
+      "locked": false,
+      "label": {
+       "es": "Preferencias",
+       "en": "Preferences"
+      },
+      "desc": {
+       "es": "Recuerdan tu idioma y ajustes de interfaz.",
+       "en": "Remember your language and interface settings."
+      },
+      "signals": [
+       "personalization_storage"
+      ]
+     }
+    ],
+    "brand": {
+     "fuente": "plex",
+     "color": "#000000",
+     "fondo": "light",
+     "esquinas": "suaves"
+    },
+    "banner": {
+     "background": "rgba(255, 255, 255, 0.7)",
+     "color": "#000000",
+     "radius": "0px",
+     "maxWidth": "100%",
+     "position": "bottom",
+     "margin": "0px"
+    },
+    "buttons": {
+     "radius": "0px",
+     "accept": {
+      "background": "transparent",
+      "color": "#000000"
+     },
+     "save": {
+      "background": "#000000",
+      "color": "#FFFFFF"
+     }
+    },
+    "panel": {
+     "radius": "0px"
+    },
+    "switchStyle": {
+     "radius": "0px",
+     "on": "#000000"
+    },
+    "cookieDiscovery": true,
+    "policyUrl": {
+     "en": "https://www.ferrisarch.com/privacy-policy.html"
+    },
+    "policyNewTab": true,
+    "customCss": ".cb-banner{border-top:2px solid #ef4138!important;opacity: 0.7 !important;}"
+   },
+   "get_status": 200,
+   "api_config_status": 200,
+   "instalado": "no encontrado (HTTP 403)"
+  },
+  "site_f6dc9d04": {
+   "name": "Fry Reglet - Prod",
+   "domain": ".fryreglet.com, fryreglet.com",
+   "publicKey": "pk_405f66717fce4e6094de6c1f68cc0a3d",
+   "version": 22,
+   "config": {
+    "namespace": "fwc_consent",
+    "consentVersion": "2025-03",
+    "defaultLanguage": "en",
+    "activeDeletion": true,
+    "manageScripts": true,
+    "webfont": false,
+    "deletionWatchSeconds": 20,
+    "cookiePatterns": [
+     {
+      "match": "_ga",
+      "category": "analitica"
+     },
+     {
+      "match": "_gid",
+      "category": "analitica"
+     },
+     {
+      "match": "_gat",
+      "category": "analitica"
+     },
+     {
+      "match": "__utm",
+      "category": "analitica"
+     },
+     {
+      "match": "_hj",
+      "category": "analitica"
+     },
+     {
+      "match": "vuid",
+      "category": "analitica"
+     },
+     {
+      "match": "_gcl",
+      "category": "marketing"
+     },
+     {
+      "match": "__hs",
+      "category": "marketing"
+     },
+     {
+      "match": "hubspotutk",
+      "category": "marketing"
+     },
+     {
+      "match": "_fbp",
+      "category": "marketing"
+     },
+     {
+      "match": "__hssc",
+      "category": "marketing"
+     },
+     {
+      "match": "__hssrc",
+      "category": "marketing"
+     },
+     {
+      "match": "__hstc",
+      "category": "marketing"
+     },
+     {
+      "match": "_ga_3LD104MHLF",
+      "category": "analitica"
+     }
+    ],
+    "autoBlock": [
+     {
+      "match": "googletagmanager.com",
+      "category": "analitica"
+     },
+     {
+      "match": "js.hs-scripts.com",
+      "category": "marketing"
+     },
+     {
+      "match": "js.hs-banner.com",
+      "category": "marketing"
+     },
+     {
+      "match": "js.hs-analytics.net",
+      "category": "marketing"
+     }
+    ],
+    "colors": {
+     "ink": "#0057B8",
+     "inkSoft": "#21344F",
+     "accent": "#0057B8",
+     "accentHover": "#0046A0",
+     "accentSoft": "#DCEEE9",
+     "accentPale": "#FFFFFF",
+     "text": "#FFFFFF",
+     "textBright": "#FBF8F1",
+     "heading": "#333333",
+     "body": "#5D7590",
+     "border": "#C2D6EC",
+     "borderStrong": "#8A94A0",
+     "switchOff": "#E7EAEE",
+     "pillFg": "#3E6B54",
+     "pillBg": "#E1EBE3",
+     "cream": "#FAFCFE",
+     "panelBg": "#FAFCFE"
+    },
+    "fonts": {
+     "heading": "baskerville-display-pt, Georgia, serif",
+     "body": "\"Avenir Next Thin\", sans-serif",
+     "mono": "\"Avenir Next Bold\", sans-serif"
+    },
+    "texts": {
+     "es": {
+      "panelEyebrow": "Tu control",
+      "panelTitle": "Gestiona tus cookies",
+      "panelIntro": "Las esenciales no se pueden desactivar. Lo demas lo decides tu.",
+      "rejectOptional": "Rechazar las opcionales",
+      "accept": "Aceptar todas",
+      "save": "Guardar preferencias",
+      "body": "Usamos cookies para que este sitio funcione y, si nos lo permites, para medir su uso.",
+      "policy": "Politica de privacidad",
+      "manage": "Configurar",
+      "reject": "Solo las necesarias"
+     },
+     "en": {
+      "panelEyebrow": "Your control",
+      "panelTitle": "Cookie settings",
+      "panelIntro": "Choose what we can use. Essential cookies are always on because the site does not work without them.",
+      "rejectOptional": "Reject all",
+      "accept": "Accept all",
+      "save": "Save preferences",
+      "body": "We use cookies to run this site and, if you allow it, to measure how it is used.",
+      "policy": "Privacy Policy",
+      "manage": "Settings",
+      "reject": "Necessary only"
+     }
+    },
+    "categories": [
+     {
+      "id": "esenciales",
+      "locked": true,
+      "label": {
+       "es": "Esenciales",
+       "en": "Essential"
+      },
+      "desc": {
+       "es": "Mantienen tu sesion activa y recuerdan tu consentimiento.",
+       "en": "Always on. Keep your session active and remember your choice."
+      },
+      "signals": [
+       "functionality_storage",
+       "security_storage"
+      ]
+     },
+     {
+      "id": "analitica",
+      "locked": false,
+      "label": {
+       "es": "Analitica anonima",
+       "en": "Anonymous analytics"
+      },
+      "desc": {
+       "es": "Metricas agregadas de uso. Sin perfiles publicitarios.",
+       "en": "Aggregated usage metrics. No advertising profiles."
+      },
+      "signals": [
+       "analytics_storage"
+      ]
+     },
+     {
+      "id": "marketing",
+      "locked": false,
+      "label": {
+       "es": "Marketing",
+       "en": "Marketing"
+      },
+      "desc": {
+       "es": "HubSpot, remarketing y pixeles de campana para mostrarte contenido relevante.",
+       "en": "HubSpot, remarketing and campaign pixels to show you relevant content."
+      },
+      "signals": [
+       "ad_storage",
+       "ad_user_data",
+       "ad_personalization"
+      ]
+     }
+    ],
+    "cookieDiscovery": true,
+    "policyUrl": {
+     "es": "https://fryreglet.com/privacy/",
+     "en": "https://fryreglet.com/privacy/"
+    },
+    "policyNewTab": false,
+    "trigger": {
+     "safety": false,
+     "mode": "link",
+     "opens": "banner",
+     "text": {
+      "en": "Cookie Preferences",
+      "es": "Preferencias de cookies"
+     }
+    },
+    "chip": {
+     "enabled": false,
+     "mode": "text",
+     "position": "bottom-left",
+     "offsetX": "0",
+     "offsetY": "32px",
+     "padding": "10px 14px",
+     "radius": "0",
+     "gap": "10px",
+     "background": "#0057B8",
+     "color": "#FFFFFF",
+     "border": "0",
+     "shadow": "none"
+    },
+    "typography": {
+     "panelTitle": {
+      "family": "heading",
+      "size": "clamp(28px,3vw,38px)",
+      "weight": "400",
+      "lineHeight": "1.1",
+      "letterSpacing": "0"
+     },
+     "panelIntro": {
+      "family": "body",
+      "size": "18px",
+      "lineHeight": "24px",
+      "weight": "300",
+      "letterSpacing": "-.2px"
+     },
+     "bannerText": {
+      "family": "body",
+      "size": "18px",
+      "weight": "300",
+      "lineHeight": "24px",
+      "letterSpacing": "-.2px"
+     },
+     "catDesc": {
+      "family": "body",
+      "size": "18px",
+      "lineHeight": "24px",
+      "weight": "300",
+      "letterSpacing": "-.2px"
+     },
+     "catName": {
+      "family": "mono",
+      "size": "12px",
+      "weight": "400",
+      "letterSpacing": ".1em",
+      "transform": "uppercase"
+     },
+     "button": {
+      "family": "mono",
+      "size": "12px",
+      "weight": "400",
+      "letterSpacing": ".1em",
+      "transform": "uppercase"
+     },
+     "eyebrow": {
+      "family": "mono",
+      "size": "12px",
+      "weight": "400",
+      "letterSpacing": ".1em",
+      "transform": "uppercase"
+     },
+     "chip": {
+      "family": "mono",
+      "size": "12px",
+      "weight": "400",
+      "letterSpacing": ".1em",
+      "transform": "uppercase"
+     }
+    },
+    "banner": {
+     "position": "bottom",
+     "align": "left",
+     "maxWidth": "100%",
+     "padding": "clamp(20px,2.4vw,28px) clamp(20px,4vw,60px)",
+     "margin": "0",
+     "radius": "0",
+     "gap": "20px clamp(28px,4vw,60px)",
+     "border": "0",
+     "shadow": "none",
+     "background": "#0057B8",
+     "color": "#FFFFFF"
+    },
+    "panel": {
+     "maxWidth": "560px",
+     "radius": "0",
+     "headPadding": "0 0 28px",
+     "rowPadding": "20px 0",
+     "footPadding": "28px 0 0",
+     "overlay": "rgba(51,51,51,.55)",
+     "shadow": "none",
+     "background": "#FAFCFE",
+     "footLayout": "row",
+     "controlSide": "left",
+     "closeTop": "calc(clamp(28px,4vw,40px) - 8px)",
+     "closeRight": "calc(clamp(28px,4vw,40px) - 8px)",
+     "showClose": true
+    },
+    "switchStyle": {
+     "shape": "checkbox",
+     "size": "20px",
+     "radius": "0",
+     "on": "#0057B8",
+     "off": "#FAFCFE",
+     "border": "1px solid #0057B8",
+     "onBorder": "#0057B8",
+     "knobOn": "#FFFFFF",
+     "locked": "#C2D6EC",
+     "lockedBorder": "#C2D6EC"
+    },
+    "buttons": {
+     "radius": "0",
+     "padding": "13px 20px",
+     "accept": {
+      "background": "#FFFFFF",
+      "color": "#0057B8",
+      "weight": "400",
+      "border": "1px solid #FFFFFF"
+     },
+     "reject": {
+      "background": "transparent",
+      "color": "#FFFFFF",
+      "weight": "400",
+      "border": "1px solid rgba(255,255,255,.45)"
+     },
+     "customize": {
+      "background": "transparent",
+      "color": "#FFFFFF",
+      "weight": "400",
+      "border": "0"
+     },
+     "save": {
+      "background": "#0057B8",
+      "color": "#FFFFFF",
+      "weight": "400",
+      "border": "1px solid #0057B8"
+     }
+    },
+    "showEyebrow": false,
+    "autoDetectLanguage": false,
+    "customCss": "/* --- lo tuyo: estructura que el core no parametriza --- */\n.cb-inner{border:0}\n.cb-head{border-bottom:0}\n.cb-rows{border-top:1px solid #C2D6EC}\n.cb-row .t{gap:6px}\n.cb-btn,.cb-btn2{white-space:nowrap}\n.cb-panel h2{color:#0057B8}\n\n/* 2 - negrita doble */\n.cb-btn,.cb-btn2,.cb-row .t strong,.cb-chip{font-synthesis:none}\n/* 3 - intro del panel */\n.cb-intro{color:#333}\n/* 13 - hover de Necessary only */\n.cb-actions .cb-ghost:not(:first-child):hover{background:#fff;color:#0057B8;border-color:#fff}\n/* 10 - anillo de foco verde */\n.cb-btn2:focus-visible,.cb-chip:focus-visible{box-shadow:none;outline:2px solid #0057B8;outline-offset:2px}\n/* 15 - curva de animacion */\n.cb-inner,.cb-panel{animation-timing-function:cubic-bezier(.315,.44,.18,1)}\n/* 16 - separacion entre botones */\n.cb-foot-right{gap:14px}\n\n/* --- lo tuyo: enlaces y botones --- */\n.cb-body a{color:#fff;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.45);padding-bottom:2px}\n.cb-actions .cb-ghost:first-child{border-bottom:1px solid rgba(255,255,255,.45);padding:0 0 3px;margin-right:6px;text-decoration:none}\n.cb-actions .cb-ghost:first-child:hover{text-decoration:none;border-bottom-color:#fff}\n.cb-accept:hover{background:#fff;color:#0057B8}\n.cb-foot .cb-outline{background:none;border:0;border-bottom:1px solid #C2D6EC;padding:0 0 3px;color:#333333}\n.cb-foot .cb-text{border:1px solid #0057B8;color:#0057B8;text-decoration:none}\n.cb-foot .cb-text:hover{text-decoration:none;background:#0057B8;color:#fff}\n.cb-foot .cb-save:hover{background:#0057B8;color:#fff}\n\n/* --- flecha del diseno --- */\n.cb-accept{display:inline-flex;align-items:center;gap:14px}\n.cb-accept::after{content:\"\";width:24px;height:8px;flex:0 0 24px;background:currentColor;-webkit-mask:url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%208%22%3E%3Cpolygon%20points%3D%2223.36%203.82%2017.19%200.25%2017.19%200.25%2017.19%203.32%200.28%203.32%200.28%204.32%2017.19%204.32%2017.19%207.38%2017.19%207.38%2023.36%203.82%2023.36%203.82%22%2F%3E%3C%2Fsvg%3E\") no-repeat center/contain;mask:url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%208%22%3E%3Cpolygon%20points%3D%2223.36%203.82%2017.19%200.25%2017.19%200.25%2017.19%203.32%200.28%203.32%200.28%204.32%2017.19%204.32%2017.19%207.38%2017.19%207.38%2023.36%203.82%2023.36%203.82%22%2F%3E%3C%2Fsvg%3E\") no-repeat center/contain}\n\n/* 12 - padding en movil */\n@media (max-width:720px){.cb-row,.cb-head,.cb-foot{padding-left:0;padding-right:0}}\n\n/* --- medidas del mockup que el core trae fijas --- */\n.cb-overlay{padding:clamp(16px,3vw,32px)}\n.cb-panel{padding:clamp(28px,4vw,40px)}\n.cb-head{gap:14px}\n.cb-body{max-width:640px}\n.cb-actions{gap:14px 20px}\n.cb-foot{gap:16px 24px}\n.cb-sw{margin-top:1px}\n\n/* --- pill: se invierte al pasar el raton, e icono de galleta --- */\n.cb-chip:hover{background:#fff;color:#0057B8}\n.cb-chip::before{content:\"\";width:16px;height:16px;flex:0 0 16px;background:currentColor;-webkit-mask:url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M12%203a9%209%200%201%200%209%209%203.5%203.5%200%200%201-4.5-4.5A3.5%203.5%200%200%201%2012%203Z%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20stroke-linejoin%3D%22miter%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%228%22%20width%3D%222%22%20height%3D%222%22%20fill%3D%22%23000%22%2F%3E%3Crect%20x%3D%228%22%20y%3D%2213.5%22%20width%3D%222%22%20height%3D%222%22%20fill%3D%22%23000%22%2F%3E%3Crect%20x%3D%2213%22%20y%3D%2215%22%20width%3D%222%22%20height%3D%222%22%20fill%3D%22%23000%22%2F%3E%3Crect%20x%3D%2212.5%22%20y%3D%2210.5%22%20width%3D%222%22%20height%3D%222%22%20fill%3D%22%23000%22%2F%3E%3C%2Fsvg%3E\") no-repeat center/contain;mask:url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M12%203a9%209%200%201%200%209%209%203.5%203.5%200%200%201-4.5-4.5A3.5%203.5%200%200%201%2012%203Z%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20stroke-linejoin%3D%22miter%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%228%22%20width%3D%222%22%20height%3D%222%22%20fill%3D%22%23000%22%2F%3E%3Crect%20x%3D%228%22%20y%3D%2213.5%22%20width%3D%222%22%20height%3D%222%22%20fill%3D%22%23000%22%2F%3E%3Crect%20x%3D%2213%22%20y%3D%2215%22%20width%3D%222%22%20height%3D%222%22%20fill%3D%22%23000%22%2F%3E%3Crect%20x%3D%2212.5%22%20y%3D%2210.5%22%20width%3D%222%22%20height%3D%222%22%20fill%3D%22%23000%22%2F%3E%3C%2Fsvg%3E\") no-repeat center/contain}",
+    "showAlwaysPill": true,
+    "brand": {
+     "fuente": "plex",
+     "color": "#0057B8",
+     "fondo": "brand",
+     "esquinas": "rectas"
+    },
+    "consentMode": {
+     "enabled": false
+    }
+   },
+   "get_status": 200,
+   "api_config_status": 200,
+   "instalado": "no carga (label empty or too long)"
+  },
+  "site_b7c0d4b2": {
+   "name": "Fry Reglet - Test",
+   "domain": "bcmusc50.modx.dev,fryreglet.com",
+   "publicKey": "pk_09d73a91ae961c69af91cdfd54a2c189",
+   "version": 57,
+   "config": {
+    "namespace": "fwc_consent",
+    "consentVersion": "2025-03",
+    "defaultLanguage": "en",
+    "activeDeletion": true,
+    "manageScripts": true,
+    "webfont": false,
+    "deletionWatchSeconds": 20,
+    "cookiePatterns": [
+     {
+      "match": "_ga",
+      "category": "analitica"
+     },
+     {
+      "match": "_gid",
+      "category": "analitica"
+     },
+     {
+      "match": "_gat",
+      "category": "analitica"
+     },
+     {
+      "match": "__utm",
+      "category": "analitica"
+     },
+     {
+      "match": "_hj",
+      "category": "analitica"
+     },
+     {
+      "match": "vuid",
+      "category": "analitica"
+     },
+     {
+      "match": "_gcl",
+      "category": "marketing"
+     },
+     {
+      "match": "__hs",
+      "category": "marketing"
+     },
+     {
+      "match": "hubspotutk",
+      "category": "marketing"
+     },
+     {
+      "match": "_fbp",
+      "category": "marketing"
+     },
+     {
+      "match": "__hssc",
+      "category": "marketing"
+     },
+     {
+      "match": "__hssrc",
+      "category": "marketing"
+     },
+     {
+      "match": "__hstc",
+      "category": "marketing"
+     },
+     {
+      "match": "_ga_3LD104MHLF",
+      "category": "analitica"
+     }
+    ],
+    "autoBlock": [
+     {
+      "match": "js.hs-scripts.com",
+      "category": "marketing"
+     },
+     {
+      "match": "js.hs-banner.com",
+      "category": "marketing"
+     },
+     {
+      "match": "js.hs-analytics.net",
+      "category": "marketing"
+     },
+     {
+      "match": "js.hsforms.net",
+      "category": "marketing"
+     },
+     {
+      "match": "googletagmanager.com",
+      "category": "analitica"
+     },
+     {
+      "match": "google-analytics.com",
+      "category": "analitica"
+     }
+    ],
+    "colors": {
+     "ink": "#0057B8",
+     "inkSoft": "#21344F",
+     "accent": "#0057B8",
+     "accentHover": "#0046A0",
+     "accentSoft": "#DCEEE9",
+     "accentPale": "#FFFFFF",
+     "text": "#FFFFFF",
+     "textBright": "#FBF8F1",
+     "heading": "#333333",
+     "body": "#5D7590",
+     "border": "#C2D6EC",
+     "borderStrong": "#8A94A0",
+     "switchOff": "#E7EAEE",
+     "pillFg": "#3E6B54",
+     "pillBg": "#E1EBE3",
+     "cream": "#FAFCFE",
+     "panelBg": "#FAFCFE"
+    },
+    "fonts": {
+     "heading": "baskerville-display-pt, Georgia, serif",
+     "body": "\"Avenir Next Thin\", sans-serif",
+     "mono": "\"Avenir Next Bold\", sans-serif"
+    },
+    "texts": {
+     "es": {
+      "panelEyebrow": "Tu control",
+      "panelTitle": "Gestiona tus cookies",
+      "panelIntro": "Las esenciales no se pueden desactivar. Lo demas lo decides tu.",
+      "rejectOptional": "Rechazar las opcionales",
+      "accept": "Aceptar todas",
+      "save": "Guardar preferencias",
+      "body": "Usamos cookies para que este sitio funcione y, si nos lo permites, para medir su uso.",
+      "policy": "Politica de privacidad",
+      "manage": "Configurar",
+      "reject": "Solo las necesarias"
+     },
+     "en": {
+      "panelEyebrow": "Your control",
+      "panelTitle": "Cookie settings",
+      "panelIntro": "Choose what we can use. Essential cookies are always on because the site does not work without them.",
+      "rejectOptional": "Reject all",
+      "accept": "Accept all",
+      "save": "Save preferences",
+      "body": "We use cookies to run this site and, if you allow it, to measure how it is used.",
+      "policy": "Privacy Policy",
+      "manage": "Settings",
+      "reject": "Necessary only"
+     }
+    },
+    "categories": [
+     {
+      "id": "esenciales",
+      "locked": true,
+      "label": {
+       "es": "Esenciales",
+       "en": "Essential"
+      },
+      "desc": {
+       "es": "Mantienen tu sesion activa y recuerdan tu consentimiento.",
+       "en": "Always on. Keep your session active and remember your choice."
+      },
+      "signals": [
+       "functionality_storage",
+       "security_storage"
+      ]
+     },
+     {
+      "id": "analitica",
+      "locked": false,
+      "label": {
+       "es": "Analitica anonima",
+       "en": "Anonymous analytics"
+      },
+      "desc": {
+       "es": "Metricas agregadas de uso. Sin perfiles publicitarios.",
+       "en": "Aggregated usage metrics. No advertising profiles."
+      },
+      "signals": [
+       "analytics_storage"
+      ]
+     },
+     {
+      "id": "marketing",
+      "locked": false,
+      "label": {
+       "es": "Marketing",
+       "en": "Marketing"
+      },
+      "desc": {
+       "es": "HubSpot, remarketing y pixeles de campana para mostrarte contenido relevante.",
+       "en": "HubSpot, remarketing and campaign pixels to show you relevant content."
+      },
+      "signals": [
+       "ad_storage",
+       "ad_user_data",
+       "ad_personalization"
+      ]
+     }
+    ],
+    "cookieDiscovery": true,
+    "policyUrl": {
+     "es": "https://fryreglet.com/privacy/",
+     "en": "https://fryreglet.com/privacy/"
+    },
+    "policyNewTab": false,
+    "trigger": {
+     "safety": true,
+     "mode": "link",
+     "opens": "banner",
+     "text": {
+      "en": "Cookie Preferences",
+      "es": "Preferencias de cookies"
+     }
+    },
+    "chip": {
+     "enabled": true,
+     "mode": "text",
+     "position": "bottom-left",
+     "offsetX": "0",
+     "offsetY": "32px",
+     "padding": "10px 14px",
+     "radius": "0",
+     "gap": "10px",
+     "background": "#0057B8",
+     "color": "#FFFFFF",
+     "border": "0",
+     "shadow": "none"
+    },
+    "typography": {
+     "panelTitle": {
+      "family": "heading",
+      "size": "clamp(28px,3vw,38px)",
+      "weight": "400",
+      "lineHeight": "1.1",
+      "letterSpacing": "0"
+     },
+     "panelIntro": {
+      "family": "body",
+      "size": "18px",
+      "lineHeight": "24px",
+      "weight": "300",
+      "letterSpacing": "-.2px"
+     },
+     "bannerText": {
+      "family": "body",
+      "size": "18px",
+      "weight": "300",
+      "lineHeight": "24px",
+      "letterSpacing": "-.2px"
+     },
+     "catDesc": {
+      "family": "body",
+      "size": "18px",
+      "lineHeight": "24px",
+      "weight": "300",
+      "letterSpacing": "-.2px"
+     },
+     "catName": {
+      "family": "mono",
+      "size": "12px",
+      "weight": "400",
+      "letterSpacing": ".1em",
+      "transform": "uppercase"
+     },
+     "button": {
+      "family": "mono",
+      "size": "12px",
+      "weight": "400",
+      "letterSpacing": ".1em",
+      "transform": "uppercase"
+     },
+     "eyebrow": {
+      "family": "mono",
+      "size": "12px",
+      "weight": "400",
+      "letterSpacing": ".1em",
+      "transform": "uppercase"
+     },
+     "chip": {
+      "family": "mono",
+      "size": "12px",
+      "weight": "400",
+      "letterSpacing": ".1em",
+      "transform": "uppercase"
+     }
+    },
+    "banner": {
+     "position": "bottom",
+     "align": "left",
+     "maxWidth": "100%",
+     "padding": "clamp(20px,2.4vw,28px) clamp(20px,4vw,60px)",
+     "margin": "0",
+     "radius": "0",
+     "gap": "20px clamp(28px,4vw,60px)",
+     "border": "0",
+     "shadow": "none",
+     "background": "#0057B8",
+     "color": "#FFFFFF"
+    },
+    "panel": {
+     "maxWidth": "560px",
+     "radius": "0",
+     "headPadding": "0 0 28px",
+     "rowPadding": "20px 0",
+     "footPadding": "28px 0 0",
+     "overlay": "rgba(51,51,51,.55)",
+     "shadow": "none",
+     "background": "#FAFCFE",
+     "footLayout": "row",
+     "controlSide": "left",
+     "showClose": true,
+     "closeTop": "calc(clamp(28px,4vw,40px) - 8px)",
+     "closeRight": "calc(clamp(28px,4vw,40px) - 8px)"
+    },
+    "switchStyle": {
+     "shape": "checkbox",
+     "size": "20px",
+     "radius": "0",
+     "on": "#0057B8",
+     "off": "#FAFCFE",
+     "border": "1px solid #0057B8",
+     "onBorder": "#0057B8",
+     "knobOn": "#FFFFFF",
+     "locked": "#C2D6EC",
+     "lockedBorder": "#C2D6EC"
+    },
+    "buttons": {
+     "radius": "0",
+     "padding": "13px 20px",
+     "accept": {
+      "background": "#FFFFFF",
+      "color": "#0057B8",
+      "weight": "400",
+      "border": "1px solid #FFFFFF"
+     },
+     "reject": {
+      "background": "transparent",
+      "color": "#FFFFFF",
+      "weight": "400",
+      "border": "1px solid rgba(255,255,255,.45)"
+     },
+     "customize": {
+      "background": "transparent",
+      "color": "#FFFFFF",
+      "weight": "400",
+      "border": "0"
+     },
+     "save": {
+      "background": "#0057B8",
+      "color": "#FFFFFF",
+      "weight": "400",
+      "border": "1px solid #0057B8"
+     }
+    },
+    "showEyebrow": false,
+    "autoDetectLanguage": false,
+    "customCss": "/* --- lo tuyo: estructura que el core no parametriza --- */\n.cb-inner{border:0}\n.cb-head{border-bottom:0}\n.cb-rows{border-top:1px solid #C2D6EC}\n.cb-row .t{gap:6px}\n.cb-btn,.cb-btn2{white-space:nowrap}\n.cb-panel h2{color:#0057B8}\n\n/* 2 - negrita doble */\n.cb-btn,.cb-btn2,.cb-row .t strong,.cb-chip{font-synthesis:none}\n/* 3 - intro del panel */\n.cb-intro{color:#333}\n/* 13 - hover de Necessary only */\n.cb-actions .cb-ghost:not(:first-child):hover{background:#fff;color:#0057B8;border-color:#fff}\n/* 10 - anillo de foco verde */\n.cb-btn2:focus-visible,.cb-chip:focus-visible{box-shadow:none;outline:2px solid #0057B8;outline-offset:2px}\n/* 15 - curva de animacion */\n.cb-inner,.cb-panel{animation-timing-function:cubic-bezier(.315,.44,.18,1)}\n/* 16 - separacion entre botones */\n.cb-foot-right{gap:14px}\n\n/* --- lo tuyo: enlaces y botones --- */\n.cb-body a{color:#fff;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.45);padding-bottom:2px}\n.cb-actions .cb-ghost:first-child{border-bottom:1px solid rgba(255,255,255,.45);padding:0 0 3px;margin-right:6px;text-decoration:none}\n.cb-actions .cb-ghost:first-child:hover{text-decoration:none;border-bottom-color:#fff}\n.cb-accept:hover{background:#fff;color:#0057B8}\n.cb-foot .cb-outline{background:none;border:0;border-bottom:1px solid #C2D6EC;padding:0 0 3px;color:#333333}\n.cb-foot .cb-text{border:1px solid #0057B8;color:#0057B8;text-decoration:none}\n.cb-foot .cb-text:hover{text-decoration:none;background:#0057B8;color:#fff}\n.cb-foot .cb-save:hover{background:#0057B8;color:#fff}\n\n/* --- flecha del diseno --- */\n.cb-accept{display:inline-flex;align-items:center;gap:14px}\n.cb-accept::after{content:\"\";width:24px;height:8px;flex:0 0 24px;background:currentColor;-webkit-mask:url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%208%22%3E%3Cpolygon%20points%3D%2223.36%203.82%2017.19%200.25%2017.19%200.25%2017.19%203.32%200.28%203.32%200.28%204.32%2017.19%204.32%2017.19%207.38%2017.19%207.38%2023.36%203.82%2023.36%203.82%22%2F%3E%3C%2Fsvg%3E\") no-repeat center/contain;mask:url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%208%22%3E%3Cpolygon%20points%3D%2223.36%203.82%2017.19%200.25%2017.19%200.25%2017.19%203.32%200.28%203.32%200.28%204.32%2017.19%204.32%2017.19%207.38%2017.19%207.38%2023.36%203.82%2023.36%203.82%22%2F%3E%3C%2Fsvg%3E\") no-repeat center/contain}\n\n/* 12 - padding en movil */\n@media (max-width:720px){.cb-row,.cb-head,.cb-foot{padding-left:0;padding-right:0}}\n\n/* --- medidas del mockup que el core trae fijas --- */\n.cb-overlay{padding:clamp(16px,3vw,32px)}\n.cb-panel{padding:clamp(28px,4vw,40px)}\n.cb-head{gap:14px}\n.cb-body{max-width:640px}\n.cb-actions{gap:14px 20px}\n.cb-foot{gap:16px 24px}\n.cb-sw{margin-top:1px}\n\n/* --- pill: se invierte al pasar el raton, e icono de galleta --- */\n.cb-chip:hover{background:#fff;color:#0057B8}\n.cb-chip::before{content:\"\";width:16px;height:16px;flex:0 0 16px;background:currentColor;-webkit-mask:url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M12%203a9%209%200%201%200%209%209%203.5%203.5%200%200%201-4.5-4.5A3.5%203.5%200%200%201%2012%203Z%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20stroke-linejoin%3D%22miter%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%228%22%20width%3D%222%22%20height%3D%222%22%20fill%3D%22%23000%22%2F%3E%3Crect%20x%3D%228%22%20y%3D%2213.5%22%20width%3D%222%22%20height%3D%222%22%20fill%3D%22%23000%22%2F%3E%3Crect%20x%3D%2213%22%20y%3D%2215%22%20width%3D%222%22%20height%3D%222%22%20fill%3D%22%23000%22%2F%3E%3Crect%20x%3D%2212.5%22%20y%3D%2210.5%22%20width%3D%222%22%20height%3D%222%22%20fill%3D%22%23000%22%2F%3E%3C%2Fsvg%3E\") no-repeat center/contain;mask:url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M12%203a9%209%200%201%200%209%209%203.5%203.5%200%200%201-4.5-4.5A3.5%203.5%200%200%201%2012%203Z%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20stroke-linejoin%3D%22miter%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%228%22%20width%3D%222%22%20height%3D%222%22%20fill%3D%22%23000%22%2F%3E%3Crect%20x%3D%228%22%20y%3D%2213.5%22%20width%3D%222%22%20height%3D%222%22%20fill%3D%22%23000%22%2F%3E%3Crect%20x%3D%2213%22%20y%3D%2215%22%20width%3D%222%22%20height%3D%222%22%20fill%3D%22%23000%22%2F%3E%3Crect%20x%3D%2212.5%22%20y%3D%2210.5%22%20width%3D%222%22%20height%3D%222%22%20fill%3D%22%23000%22%2F%3E%3C%2Fsvg%3E\") no-repeat center/contain}",
+    "showAlwaysPill": false
+   },
+   "get_status": 200,
+   "api_config_status": 200,
+   "instalado": "no encontrado (HTTP 200)"
+  },
+  "site_66c75b89": {
+   "name": "TFF - Test",
+   "domain": "nvayxzhk.modx.dev",
+   "publicKey": "pk_9c32c19ecfff2fb2c581f6988f3383ca",
+   "version": 18,
+   "config": {
+    "namespace": "fwc_consent",
+    "consentVersion": "2025-01",
+    "defaultLanguage": "en",
+    "activeDeletion": true,
+    "manageScripts": false,
+    "colors": {
+     "ink": "#FFFFFF",
+     "inkSoft": "#21344F",
+     "accent": "#222222",
+     "accentHover": "#1D1D1D",
+     "accentSoft": "#DCEEE9",
+     "accentPale": "#14243D",
+     "text": "#14243D",
+     "textBright": "#FBF8F1",
+     "borderStrong": "#8A94A0",
+     "switchOff": "#E7EAEE",
+     "pillFg": "#3E6B54",
+     "pillBg": "#E1EBE3"
+    },
+    "fonts": {
+     "heading": "\"Post Grotesk\",Helvetica,Arial,sans-serif",
+     "body": "\"Post Grotesk\",Helvetica,Arial,sans-serif"
+    },
+    "webfont": false,
+    "cookiePatterns": [
+     {
+      "match": "_ga",
+      "category": "analitica"
+     },
+     {
+      "match": "_gid",
+      "category": "analitica"
+     },
+     {
+      "match": "_gat",
+      "category": "analitica"
+     },
+     {
+      "match": "__utm",
+      "category": "analitica"
+     },
+     {
+      "match": "_gcl",
+      "category": "analitica"
+     },
+     {
+      "match": "_lfa",
+      "category": "preferencias"
+     },
+     {
+      "match": "siteStatistics",
+      "category": "analitica"
+     },
+     {
+      "match": "bcookie",
+      "category": "preferencias"
+     },
+     {
+      "match": "lidc"
+     },
+     {
+      "match": "li_sugr",
+      "category": "preferencias"
+     }
+    ],
+    "autoBlock": [
+     {
+      "match": "google-analytics.com",
+      "category": "analitica"
+     },
+     {
+      "match": "googletagmanager.com",
+      "category": "analitica"
+     },
+     {
+      "match": "snap.licdn.com",
+      "category": "analitica"
+     }
+    ],
+    "texts": {
+     "es": {
+      "panelEyebrow": "Tu control",
+      "panelTitle": "Gestiona tus cookies",
+      "panelIntro": "Las esenciales no se pueden desactivar. Lo demas lo decides tu.",
+      "rejectOptional": "Rechazar las opcionales",
+      "accept": "Aceptar todas",
+      "save": "Guardar preferencias"
+     }
+    },
+    "categories": [
+     {
+      "id": "esenciales",
+      "locked": true,
+      "label": {
+       "es": "Esenciales",
+       "en": "Essential"
+      },
+      "desc": {
+       "es": "Mantienen tu sesion activa y recuerdan tu consentimiento.",
+       "en": "Keep your session active and remember your choice."
+      },
+      "signals": [
+       "functionality_storage",
+       "security_storage"
+      ]
+     },
+     {
+      "id": "analitica",
+      "locked": false,
+      "label": {
+       "es": "Analitica anonima",
+       "en": "Anonymous analytics"
+      },
+      "desc": {
+       "es": "Metricas agregadas de uso. Sin perfiles publicitarios.",
+       "en": "Aggregated usage metrics. No advertising profiles."
+      },
+      "signals": [
+       "analytics_storage"
+      ]
+     },
+     {
+      "id": "preferencias",
+      "locked": false,
+      "label": {
+       "es": "Preferencias",
+       "en": "Preferences"
+      },
+      "desc": {
+       "es": "Recuerdan tu idioma y ajustes de interfaz.",
+       "en": "Remember your language and interface settings."
+      },
+      "signals": [
+       "personalization_storage"
+      ]
+     }
+    ],
+    "cookieDiscovery": true,
+    "brand": {
+     "fuente": "site",
+     "color": "#222222",
+     "fondo": "light",
+     "esquinas": "redondeadas"
+    },
+    "banner": {
+     "background": "#FFFFFF",
+     "color": "#14243D",
+     "radius": "16px"
+    },
+    "buttons": {
+     "radius": "999px",
+     "accept": {
+      "background": "#222222",
+      "color": "#FFFFFF"
+     },
+     "save": {
+      "background": "#222222",
+      "color": "#FFFFFF"
+     }
+    },
+    "panel": {
+     "radius": "20px"
+    },
+    "switchStyle": {
+     "radius": "999px",
+     "on": "#222222"
+    }
+   },
+   "get_status": 200,
+   "api_config_status": 200,
+   "instalado": "si"
+  },
+  "site_8a400181": {
+   "name": "TFF Production",
+   "domain": "thefutureforward.com",
+   "publicKey": "pk_642208ac2525446417aaa2ec14b6319d",
+   "version": 9,
+   "config": {
+    "namespace": "fwc_consent",
+    "consentVersion": "2025-01",
+    "defaultLanguage": "en",
+    "activeDeletion": true,
+    "manageScripts": false,
+    "colors": {
+     "ink": "#FFFFFF",
+     "inkSoft": "#21344F",
+     "accent": "#222222",
+     "accentHover": "#1D1D1D",
+     "accentSoft": "#DCEEE9",
+     "accentPale": "#14243D",
+     "text": "#14243D",
+     "textBright": "#FBF8F1",
+     "borderStrong": "#8A94A0",
+     "switchOff": "#E7EAEE",
+     "pillFg": "#3E6B54",
+     "pillBg": "#E1EBE3"
+    },
+    "fonts": {
+     "heading": "\"Post Grotesk\",Helvetica,Arial,sans-serif",
+     "body": "\"Post Grotesk\",Helvetica,Arial,sans-serif"
+    },
+    "webfont": false,
+    "cookiePatterns": [
+     {
+      "match": "_ga",
+      "category": "analitica"
+     },
+     {
+      "match": "_gid",
+      "category": "analitica"
+     },
+     {
+      "match": "_gat",
+      "category": "analitica"
+     },
+     {
+      "match": "__utm",
+      "category": "analitica"
+     },
+     {
+      "match": "_gcl",
+      "category": "analitica"
+     },
+     {
+      "match": "_lfa",
+      "category": "preferencias"
+     },
+     {
+      "match": "siteStatistics",
+      "category": "analitica"
+     },
+     {
+      "match": "bcookie",
+      "category": "preferencias"
+     },
+     {
+      "match": "lidc"
+     },
+     {
+      "match": "li_sugr",
+      "category": "preferencias"
+     },
+     {
+      "match": "_clck",
+      "category": "analitica"
+     },
+     {
+      "match": "_dd_s",
+      "category": "analitica"
+     },
+     {
+      "match": "perf_dv6Tr4n",
+      "category": "preferencias"
+     }
+    ],
+    "autoBlock": [
+     {
+      "match": "google-analytics.com",
+      "category": "analitica"
+     },
+     {
+      "match": "googletagmanager.com",
+      "category": "analitica"
+     },
+     {
+      "match": "snap.licdn.com",
+      "category": "analitica"
+     },
+     {
+      "match": "lfeeder.com",
+      "category": "analitica"
+     },
+     {
+      "match": "ads.linkedin.com",
+      "category": "analitica"
+     },
+     {
+      "match": "js.hs-scripts.com",
+      "category": "analitica"
+     },
+     {
+      "match": "js.hs-banner.com",
+      "category": "analitica"
+     },
+     {
+      "match": "js.hs-analytics.net",
+      "category": "analitica"
+     },
+     {
+      "match": "js.hsforms.net",
+      "category": "analitica"
+     },
+     {
+      "match": "tracking.leadlander.com",
+      "category": "analitica"
+     },
+     {
+      "match": "leadlander.com",
+      "category": "analitica"
+     }
+    ],
+    "texts": {
+     "es": {
+      "panelEyebrow": "Tu control",
+      "panelTitle": "Gestiona tus cookies",
+      "panelIntro": "Las esenciales no se pueden desactivar. Lo demas lo decides tu.",
+      "rejectOptional": "Rechazar las opcionales",
+      "accept": "Aceptar todas",
+      "save": "Guardar preferencias"
+     }
+    },
+    "categories": [
+     {
+      "id": "esenciales",
+      "locked": true,
+      "label": {
+       "es": "Esenciales",
+       "en": "Essential"
+      },
+      "desc": {
+       "es": "Mantienen tu sesion activa y recuerdan tu consentimiento.",
+       "en": "Keep your session active and remember your choice."
+      },
+      "signals": [
+       "functionality_storage",
+       "security_storage"
+      ]
+     },
+     {
+      "id": "analitica",
+      "locked": false,
+      "label": {
+       "es": "Analitica anonima",
+       "en": "Analytics"
+      },
+      "desc": {
+       "es": "Metricas agregadas de uso. Sin perfiles publicitarios.",
+       "en": "Aggregated usage metrics. No advertising profiles."
+      },
+      "signals": [
+       "analytics_storage"
+      ]
+     },
+     {
+      "id": "preferencias",
+      "locked": false,
+      "label": {
+       "es": "Preferencias",
+       "en": "Preferences"
+      },
+      "desc": {
+       "es": "Recuerdan tu idioma y ajustes de interfaz.",
+       "en": "Remember your language and interface settings."
+      },
+      "signals": [
+       "personalization_storage"
+      ]
+     }
+    ],
+    "cookieDiscovery": true,
+    "brand": {
+     "fuente": "site",
+     "color": "#222222",
+     "fondo": "light",
+     "esquinas": "redondeadas"
+    },
+    "banner": {
+     "background": "#FFFFFF",
+     "color": "#14243D",
+     "radius": "16px",
+     "backdropLock": true,
+     "backdropOn": true
+    },
+    "buttons": {
+     "radius": "999px",
+     "accept": {
+      "background": "#222222",
+      "color": "#FFFFFF"
+     },
+     "save": {
+      "background": "#222222",
+      "color": "#FFFFFF"
+     }
+    },
+    "panel": {
+     "radius": "20px"
+    },
+    "switchStyle": {
+     "radius": "999px",
+     "on": "#222222"
+    }
+   },
+   "get_status": 200,
+   "api_config_status": 200,
+   "instalado": "si"
+  }
+ },
+ "banner_js": {
+  "status": 200,
+  "bytes": 41210,
+  "sha256": "4d38b2ae01fb03bd"
+ }
+}
