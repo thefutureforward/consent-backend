@@ -172,3 +172,34 @@ def test_la_version_del_consentimiento_se_publica(api, admin, crear_sitio, panel
     assert st == 200
     assert d["config"].get("consentVersion") == "2026-11"
     assert pg.errores == []
+
+
+# --- Selector de sitios con muchos sitios -----------------------------------
+def test_el_menu_de_sitios_no_se_sale_de_la_pantalla(crear_sitio, panel):
+    """Con 12 o mas sitios la lista se salia por abajo y los ultimos (y
+    "+ Nuevo sitio") no se podian alcanzar."""
+    sitios = [crear_sitio(config_base(), nombre="Sitio de prueba %02d" % i) for i in range(25)]
+    ultimo = sitios[-1]["site_id"]
+    pg = panel("en", site_id=ultimo)
+    pg.set_viewport_size({"width": 1440, "height": 700})
+    pg.evaluate("() => toggleMenu()")
+    pg.wait_for_timeout(300)
+    m = pg.evaluate("""() => {
+        const menu = document.querySelector('.site-menu'), lista = menu.querySelector('.site-list');
+        const add = menu.querySelector('.add').getBoundingClientRect();
+        const sel = menu.querySelector('.opt.sel').getBoundingClientRect();
+        const caja = lista.getBoundingClientRect();
+        return {fondo: menu.getBoundingClientRect().bottom, alto: innerHeight,
+                desborda: lista.scrollHeight > lista.clientHeight,
+                add_visible: add.top >= 0 && add.bottom <= innerHeight,
+                sel_visible: sel.top >= caja.top - 1 && sel.bottom <= caja.bottom + 1}; }""")
+    assert m["fondo"] <= m["alto"], m
+    assert m["desborda"], "con 25 sitios la lista deberia hacer scroll"
+    assert m["add_visible"] and m["sel_visible"], m
+    pg.mouse.move(400, 300)
+    pg.mouse.wheel(0, 3000)
+    pg.wait_for_timeout(200)
+    assert pg.evaluate("() => document.querySelector('.site-menu .site-list').scrollTop") > 0
+    pg.evaluate("(s) => pickSite(s)", sitios[0]["site_id"])
+    pg.wait_for_timeout(800)
+    assert pg.errores == []

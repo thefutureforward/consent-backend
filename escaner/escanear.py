@@ -29,6 +29,17 @@ Opciones:
 import json, os, re, secrets, sys, threading, time, urllib.request
 from urllib.parse import urlparse, urljoin
 
+# User-Agent propio para todo lo que pide este proceso con urllib (la cola y
+# los hallazgos al backend, el robots.txt y el sitemap del cliente). El de
+# serie, "Python-urllib/3.x", lo corta Cloudflare con un 403 (error 1010,
+# firma de navegador prohibida): con optward.com detras de Cloudflare el
+# worker no podia ni pedir trabajo. Va en el opener global para que ninguna
+# llamada se quede sin el. Lo que hace Chromium no pasa por aqui.
+USER_AGENT = "Mozilla/5.0 (compatible; OptwardScanner/1.0; +https://optward.com)"
+_opener = urllib.request.build_opener()
+_opener.addheaders = [("User-Agent", USER_AGENT)]
+urllib.request.install_opener(_opener)
+
 try:
     from playwright.sync_api import sync_playwright
 except ImportError:
