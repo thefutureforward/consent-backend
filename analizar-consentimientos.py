@@ -145,13 +145,22 @@ def fmt_horas(h):
 
 
 # ---------------------------------------------------------------- modo fecha
+def tapa(ip):
+    """La IP se ensena a medias: basta para reconocer la de la oficina."""
+    ip = ip or "?"
+    if "." in ip:
+        p = ip.split(".")
+        return ".".join(p[:3] + ["x"]) if len(p) == 4 else ip
+    return ip[:12] + "..." if len(ip) > 12 else ip
+
+
 def a_utc(fecha_local):
     """'2026-11-25' (medianoche en la hora de esta computadora) -> datetime UTC."""
     d = datetime.strptime(fecha_local, "%Y-%m-%d")
     return d.astimezone().astimezone(timezone.utc)
 
 
-def modo_desde(sitio, fecha_local):
+def modo_desde(sitio, fecha_local, excluir=(), excluir_ip=()):
     """Filtra por fecha con lo que da el panel: los totales y las ULTIMAS 25
     decisiones con su hora. Si la mas vieja de esas 25 es anterior a la fecha
     pedida, todo lo de esa fecha en adelante esta dentro y el resultado es
@@ -168,6 +177,30 @@ def modo_desde(sitio, fecha_local):
         return datetime.fromisoformat((f.get("ts") or "").replace("Z", "+00:00"))
 
     dentro = [f for f in filas if f.get("ts") and ts(f) >= corte]
+
+    # Lo que tu marcas como prueba: por el ID que sale en el panel (8 letras)
+    # o por IP (la de la oficina, por ejemplo).
+    fuera = [f for f in dentro if any((f.get("consent_id") or "").startswith(x) for x in excluir)
+             or (f.get("ip") or "") in excluir_ip]
+    if fuera:
+        print("\n  Excluidas a mano: %d (%s)" % (len(fuera), ", ".join(
+            (f.get("consent_id") or "")[:8] for f in fuera)))
+    dentro = [f for f in dentro if f not in fuera]
+
+    # Duplicados probables: misma IP, misma decision y mismo idioma con menos
+    # de 5 minutos de diferencia. Suele ser la misma persona en dos pestanas,
+    # o una pagina con el codigo pegado dos veces, o alguien probando.
+    dentro.sort(key=ts)
+    grupos, dup = [], []
+    for f in dentro:
+        g = next((g for g in grupos if g[-1].get("ip") and g[-1].get("ip") == f.get("ip")
+                  and g[-1].get("choice") == f.get("choice")
+                  and g[-1].get("language") == f.get("language")
+                  and (ts(f) - ts(g[-1])).total_seconds() <= 300), None)
+        if g:
+            g.append(f); dup.append(f)
+        else:
+            grupos.append([f])
     completo = len(filas) >= total or any(ts(f) < corte for f in filas if f.get("ts"))
     conteos = {}
     for f in dentro:
@@ -178,6 +211,7 @@ def modo_desde(sitio, fecha_local):
         primera = min(ts(f) for f in dentro).astimezone().strftime("%Y-%m-%d %H:%M")
         ultima = max(ts(f) for f in dentro).astimezone().strftime("%Y-%m-%d %H:%M")
         print("  Primera decision del periodo: %s   Ultima: %s" % (primera, ultima))
+    sin_categoria(conteos, dentro)
     if completo:
         print("\n  EXACTO: estan todas las decisiones desde esa fecha.")
     else:
@@ -186,6 +220,29 @@ def modo_desde(sitio, fecha_local):
         print("  posteriores a esa fecha, asi que faltan las anteriores a %s."
               % min(ts(f) for f in filas).astimezone().strftime("%Y-%m-%d %H:%M"))
         print("  Usa una fecha mas reciente, o --db con una copia de backend.db.")
+
+    if dup:
+        print("\nDUPLICADOS PROBABLES (misma IP, misma decision, menos de 5 minutos):")
+        for g in grupos:
+            if len(g) > 1:
+                print("  %s  %-6s %s  IDs: %s" % (
+                    ts(g[0]).astimezone().strftime("%Y-%m-%d %H:%M"), g[0].get("choice"),
+                    tapa(g[0].get("ip")), ", ".join((f.get("consent_id") or "")[:8] for f in g)))
+        unicos = {}
+        for g in grupos:
+            unicos[g[0].get("choice") or "?"] = unicos.get(g[0].get("choice") or "?", 0) + 1
+        tabla("CONTANDO CADA GRUPO DE DUPLICADOS UNA SOLA VEZ", unicos)
+
+    por_ip = {}
+    for f in dentro:
+        por_ip[f.get("ip") or "?"] = por_ip.get(f.get("ip") or "?", 0) + 1
+    repetidas = [(ip, n) for ip, n in sorted(por_ip.items(), key=lambda x: -x[1]) if n > 1]
+    if repetidas:
+        print("\nIPs CON MAS DE UNA DECISION (si una es la de la oficina, son pruebas):")
+        for ip, n in repetidas[:8]:
+            print("  %-18s %3d decisiones" % (tapa(ip), n))
+        print("  Tu IP actual: busca 'cual es mi ip' en Google. Para quitarla:")
+        print("    --excluir-ip <ip completa>     o por registro:  --excluir 3ba2cf8d,4f87e8b7")
 
     por_dia = {}
     for f in dentro:
@@ -202,6 +259,38 @@ def modo_desde(sitio, fecha_local):
             print("  %s  %3d decisiones  (%s)" % (dia, tot, partes))
 
 
+
+def _cat_si(f, cat):
+    """Si esa decision dejo la categoria encendida."""
+    if f.get("choice") in ("all", "all-gpc"):
+        return True
+    try:
+        cats = json.loads(f.get("categories") or "{}") or {}
+    except Exception:
+        cats = {}
+    return cats.get(cat) is True
+
+
+def sin_categoria(conteos, filas, cat="analitica"):
+    """Cuantas decisiones NO dejaron encendida la categoria (por defecto
+    Analytics). Rechazar y GPC nunca la dejan; aceptar todo siempre la deja;
+    'personalizar' depende de lo que eligio cada uno, y eso se mira registro
+    a registro en las filas que da el panel (las ultimas 25)."""
+    seguro = sum(n for k, n in conteos.items() if k not in ("all", "all-gpc", "custom"))
+    custom = conteos.get("custom", 0)
+    vistos = [f for f in filas if f.get("choice") == "custom"]
+    sin = sum(1 for f in vistos if not _cat_si(f, cat))
+    total = sum(conteos.values())
+    nombre = {"analitica": "Analytics"}.get(cat, cat)
+    print("\n  >>> NO aceptaron %s:" % nombre, end=" ")
+    if len(vistos) >= custom:
+        n = seguro + sin
+        print("%d de %d (%.1f%%)" % (n, total, 100.0 * n / total if total else 0))
+    else:
+        lo, hi = seguro + sin, seguro + sin + (custom - len(vistos))
+        print("entre %d y %d de %d (hay %d 'personalizaron' fuera de los ultimos 25 registros;"
+              " para el numero exacto, --db o el comando de Railway)" % (lo, hi, total, custom - len(vistos)))
+
 # ---------------------------------------------------------------- modo fotos
 def modo_fotos(sitio):
     sid = sitio["site_id"]
@@ -211,6 +300,7 @@ def modo_fotos(sitio):
     ahora = datetime.now(timezone.utc)
     conteos = d.get("counts") or {}
     tabla("DESDE SIEMPRE: %s (%s)" % (sitio.get("name"), sid), conteos)
+    sin_categoria(conteos, d.get("rows") or [])
 
     archivo = "consentimientos-%s.json" % sid
     historia = []
@@ -304,6 +394,8 @@ if __name__ == "__main__":
     ap.add_argument("--horas", type=float, default=24)
     ap.add_argument("--dias", type=float)
     ap.add_argument("--desde", help="fecha AAAA-MM-DD: solo decisiones desde ese dia (hora local)")
+    ap.add_argument("--excluir", default="", help="IDs del panel separados por coma (pruebas)")
+    ap.add_argument("--excluir-ip", default="", help="IPs completas separadas por coma (pruebas)")
     a = ap.parse_args()
     if a.db:
         if a.desde:
@@ -311,7 +403,9 @@ if __name__ == "__main__":
         modo_db(a.sitio, a.db, a.dias * 24 if a.dias else a.horas)
     elif a.desde:
         print("Optward en %s, usuario %s" % (BASE, USUARIO))
-        modo_desde(buscar_sitio(a.sitio), a.desde)
+        modo_desde(buscar_sitio(a.sitio), a.desde,
+                   [x.strip() for x in a.excluir.split(",") if x.strip()],
+                   [x.strip() for x in a.excluir_ip.split(",") if x.strip()])
     else:
         print("Optward en %s, usuario %s" % (BASE, USUARIO))
         modo_fotos(buscar_sitio(a.sitio))
