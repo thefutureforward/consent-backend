@@ -920,6 +920,40 @@ def comprueba_instalacion(html, site_id, cfg):
                        "The Google Analytics tag is written in the HTML: the browser downloads it before Optward can "
                        "stop it. Replace it with the block under \"Google tag written in the HTML\".")
             break
+    # Cualquier otra etiqueta con regla de bloqueo pero escrita a mano en el
+    # HTML: el lector de precarga del navegador la pide antes de que exista el
+    # pre-bloqueador. No llega a ejecutarse, pero el tercero ya recibio la IP.
+    # Es lo que pasa con el cargador de HubSpot en thefutureforward.com.
+    reglas = [(str(x.get("match") or "").lower().lstrip("*."), str(x.get("category") or ""))
+              for x in (cfg.get("autoBlock") if isinstance(cfg.get("autoBlock"), list) else [])
+              if isinstance(x, dict) and x.get("match") and x.get("mode") != "notify"]
+    escritas = []
+    # Lo que va dentro de <noscript> o de un comentario no lo pide un navegador
+    # con JavaScript (el pixel de LinkedIn y el iframe de GTM van ahi).
+    visible = re.sub(r"<noscript\b.*?</noscript>|<!--.*?-->", "", html, flags=re.S | re.I)
+    for mm in re.finditer(r"<(script|iframe|img)\b[^>]*?\bsrc\s*=\s*[\"']([^\"']+)[\"'][^>]*>", visible, re.I):
+        etiqueta, src = mm.group(0), mm.group(2)
+        if "text/plain" in etiqueta.lower() or "googletagmanager.com/gtag/js" in src:
+            continue                    # neutralizada, o ya avisada arriba
+        h = (urlparse(urljoin("https://sitio.invalid/", src)).hostname or "").lower()
+        for m, cat in reglas:
+            if m and (h == m or h.endswith("." + m)):
+                escritas.append((h, cat))
+                break
+    if escritas:
+        vistos = []
+        for h, cat in escritas:
+            if (h, cat) not in vistos:
+                vistos.append((h, cat))
+        lista = ", ".join("%s (%s)" % (h, cat) for h, cat in vistos[:8])
+        r("aviso", "Estas etiquetas tienen regla de bloqueo pero estan escritas en el HTML, y el navegador las "
+                   "descarga antes de que Optward pueda pararlas: %s. No llegan a ejecutarse, pero el tercero "
+                   "recibe la IP del visitante. Cambia cada una a type=\"text/plain\" data-consent-src=\"(la URL)\" "
+                   "data-consent-category=\"(la categoria)\" y quitale el src." % lista,
+                   "These tags have a blocking rule but are written in the HTML, so the browser downloads them "
+                   "before Optward can stop them: %s. They do not run, but the third party receives the visitor's "
+                   "IP. Change each one to type=\"text/plain\" data-consent-src=\"(the URL)\" "
+                   "data-consent-category=\"(the category)\" and remove its src." % lista)
     # Modo avanzado: el bloque en linea va dentro del codigo de instalacion.
     g = cfg.get("gcm") if isinstance(cfg.get("gcm"), dict) else {}
     cfg_av = g.get("mode") == "advanced"
@@ -940,11 +974,16 @@ def comprueba_instalacion(html, site_id, cfg):
         r("ok", "Modo avanzado de Google: la configuracion y el codigo coinciden.",
                 "Google advanced mode: the configuration and the code match.")
     # Reglas del pre-bloqueador.
-    mm = re.search(r"autoBlock\s*:\s*(\[.*?\])\s*\}\s*;", html, re.S)
+    # Se lee el array con un parser de JSON desde "autoBlock:", no con una
+    # expresion regular que esperaba "]};" justo detras: en codigos antiguos
+    # va otra clave despues (consentMode en edgnyc.com) y se daba por
+    # ausente un pre-bloqueador que si estaba.
     reglas_pag = None
+    mm = re.search(r"__consentConfig\s*=\s*\{[^<]*?\bautoBlock\s*:\s*(?=\[)", html, re.S)
     if mm:
         try:
-            reglas_pag = _reglas_canon(json.loads(mm.group(1)))
+            arr, _ = json.JSONDecoder().raw_decode(html, mm.end())
+            reglas_pag = _reglas_canon(arr)
         except Exception:
             reglas_pag = None
     reglas_cfg = _reglas_canon(cfg.get("autoBlock"))
@@ -1890,33 +1929,58 @@ def _ip_valida(txt):
         return ""
 
 
+def _ip_publica_global(ip):
+    try:
+        return ipaddress.ip_address(ip).is_global
+    except ValueError:
+        return False
+
+
 def ip_cliente(handler):
     """La IP del visitante, sin fiarse de nada que pueda escribir el.
 
-    Antes se tomaba el PRIMER valor de X-Forwarded-For, que lo manda el
-    navegador: cualquiera podia guardar la IP que quisiera en el registro de
-    consentimiento y saltarse el limitador cambiandola en cada peticion. Y con
-    Cloudflare delante, lo que llegaba era la IP del borde de Cloudflare, no la
-    del visitante.
+    Delante hay dos capas: Cloudflare y el borde de Railway. Railway pisa
+    X-Real-IP y X-Forwarded-For con lo que ve, pero no documenta del todo como
+    (a veces anade un salto interno 100.64.x al final de X-Forwarded-For). Por
+    eso no se depende de una posicion fija:
 
-    Ahora:
-      1. Quien abrio la conexion al proxy de Railway es el ULTIMO valor de
-         X-Forwarded-For (lo pone Railway, no el cliente). Sin proxy de
-         confianza delante, es la conexion misma.
-      2. Si ese par es Cloudflare, la IP del visitante es CF-Connecting-IP, que
-         Cloudflare pisa siempre: no se puede falsear pasando por Cloudflare.
-      3. Si no es Cloudflare (alguien entra directo al dominio de Railway), se
-         queda la IP del par, y CF-Connecting-IP se ignora."""
+      1. Si en la cadena aparece un borde de Cloudflare, la IP es
+         CF-Connecting-IP, que Cloudflare pisa siempre y nadie puede falsear
+         pasando por el.
+      2. Si no (alguien entra directo al dominio de Railway), X-Real-IP, que
+         pone el borde de Railway con la IP que le abrio la conexion.
+      3. Si tampoco, la primera IP publica de X-Forwarded-For (lo de antes).
+
+    Nunca se queda con una IP interna (100.64.x, 10.x...): eso juntaria a
+    todos los visitantes en uno y el limitador los cortaria a todos a la vez.
+    Sin proxy de confianza delante (en local), la conexion y punto."""
     par = handler.client_address[0]
-    if CONFIAR_PROXY:
-        xff = [x.strip() for x in handler.headers.get("X-Forwarded-For", "").split(",") if x.strip()]
-        if xff and _ip_valida(xff[-1]):
-            par = _ip_valida(xff[-1])
-    if es_cloudflare(par):
-        cf = _ip_valida(handler.headers.get("CF-Connecting-IP", ""))
-        if cf:
-            return cf
-    return par
+    if not CONFIAR_PROXY:
+        return par
+    xri = _ip_valida(handler.headers.get("X-Real-IP", ""))
+    xff = [ip for ip in (_ip_valida(x) for x in
+                         handler.headers.get("X-Forwarded-For", "").split(",")) if ip]
+    cf = _ip_valida(handler.headers.get("CF-Connecting-IP", ""))
+    saltos = ([xri] if xri else []) + xff
+    if cf and any(es_cloudflare(ip) for ip in saltos):
+        return cf
+    if xri and _ip_publica_global(xri):
+        return xri
+    for ip in xff:
+        if _ip_publica_global(ip):
+            return ip
+    return xri or (xff[0] if xff else par)
+
+
+def diagnostico_ip(handler):
+    """Lo que ve el servidor de una peticion, para comprobar ip_cliente en
+    produccion sin adivinar como llegan las cabeceras."""
+    return {"ip_que_se_guarda": ip_cliente(handler),
+            "conexion": handler.client_address[0],
+            "confiar_proxy": CONFIAR_PROXY,
+            "X-Real-IP": handler.headers.get("X-Real-IP", ""),
+            "X-Forwarded-For": handler.headers.get("X-Forwarded-For", ""),
+            "CF-Connecting-IP": handler.headers.get("CF-Connecting-IP", "")}
 
 def host_de(url):
     """Devuelve el host de un Origin/Referer, sin esquema ni puerto."""
@@ -2299,6 +2363,11 @@ class H(BaseHTTPRequestHandler):
             return self.dash_site_get(q)
         if p == "/dash/site/logs":
             return self.dash_site_logs(q)
+        if p == "/dash/diagnostico-ip":
+            u = self._user()
+            if not u or not self._es_super(u):
+                return self._send(401, {"error": "no auth"})
+            return self._send(200, diagnostico_ip(self))
         if p == "/dash/site/instalacion":
             return self.dash_instalacion(q)
         if p == "/dash/site/logs.csv":
