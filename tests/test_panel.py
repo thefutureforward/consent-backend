@@ -19,7 +19,7 @@ SUBS_COOKIES = ["categorias", "detectadas", "bloqueo", "borrado", "venta",
 # un nombre de cookie o un dominio.
 ESPANOL = re.compile(r"\b(se sugiere|desconocida|confirmalo|Guardar clasificacion|Escanear el sitio|"
                      r"Vaciar inventario|Publicar en el sitio|coincide el prefijo|deducido por|"
-                     r"Se estan perdiendo|Estas reglas no se aplican|No se pudo)\b")
+                     r"Se estan perdiendo|no se guardaron|ninguno necesita|Estas reglas no se aplican|No se pudo)\b")
 
 
 def texto(pg):
@@ -64,8 +64,8 @@ def test_panel_en_ingles_sin_restos_en_espanol(api, crear_sitio, panel):
 
 
 # --- Registros rechazados y borde (ronda 5) ---------------------------------
-@pytest.mark.parametrize("lang,frase", [("es", "Se estan perdiendo pruebas de consentimiento."),
-                                        ("en", "Consent records are being lost.")])
+@pytest.mark.parametrize("lang,frase", [("es", "registros de consentimiento no se guardaron y tienen arreglo."),
+                                        ("en", "consent records were not saved and can be fixed.")])
 def test_aviso_de_rechazos_en_resumen_e_instalar(api, crear_sitio, panel, lang, frase):
     s = crear_sitio(config_base(), dominio="cliente-real.com")
     _registro_rechazado(api, s)
@@ -79,7 +79,7 @@ def test_sin_rechazos_no_hay_aviso(crear_sitio, panel):
     s = crear_sitio(config_base())
     pg = panel("en", site_id=s["site_id"])
     ir(pg, "resumen")
-    assert "Consent records are being lost." not in texto(pg)
+    assert "were not saved" not in texto(pg)
 
 
 @pytest.mark.parametrize("lang,frase", [("es", "Estas reglas no se aplican todavia."),
@@ -202,4 +202,105 @@ def test_el_menu_de_sitios_no_se_sale_de_la_pantalla(crear_sitio, panel):
     assert pg.evaluate("() => document.querySelector('.site-menu .site-list').scrollTop") > 0
     pg.evaluate("(s) => pickSite(s)", sitios[0]["site_id"])
     pg.wait_for_timeout(800)
+    assert pg.errores == []
+
+
+# --- Cancelar un escaneo desde el panel -------------------------------------
+@pytest.mark.parametrize("lang,boton", [("es", "Cancelar escaneo"), ("en", "Cancel scan")])
+def test_el_panel_deja_cancelar_un_escaneo_en_cola(api, admin, crear_sitio, panel, lang, boton):
+    s = crear_sitio(config_base())
+    api("/dash/site/scan", {"site_id": s["site_id"], "url": "https://x.example/"}, cookie=admin)
+    pg = panel(lang, site_id=s["site_id"])
+    ir(pg, "cookies", "detectadas", espera=1500)
+    assert pg.is_disabled("#btn-escanear")
+    b = pg.locator("#btn-cancelar-escaneo")
+    assert b.inner_text().strip() == boton
+    b.click()
+    pg.wait_for_timeout(1200)
+    assert not pg.is_disabled("#btn-escanear")
+    assert pg.locator("#btn-cancelar-escaneo").count() == 0
+    st, e, _ = api("/dash/site/scan/estado?site_id=" + s["site_id"], cookie=admin)
+    assert e["rows"][0]["estado"] == "cancelado"
+    assert pg.errores == []
+
+
+# --- Ignorar un origen de rechazos desde el panel ---------------------------
+@pytest.mark.parametrize("lang,boton,aviso", [("es", "Ignorar", "ninguno necesita que hagas nada"),
+                                               ("en", "Ignore", "none of them need action from you")])
+def test_ignorar_un_origen_quita_el_aviso_rojo(api, crear_sitio, panel, lang, boton, aviso):
+    s = crear_sitio(config_base(), dominio="cliente-real.com")
+    api("/api/consent", {"site_id": s["site_id"], "choice": "all", "categories": {}, "version": "1",
+                         "language": "es", "page": "/"},
+        cabeceras={"X-Api-Key": s["key"], "Origin": "https://preview-9.vercel.app"})
+    pg = panel(lang, site_id=s["site_id"])
+    ir(pg, "resumen", espera=1200)
+    assert aviso in texto(pg)
+    pg.get_by_role("button", name=boton, exact=True).click()
+    pg.wait_for_timeout(1500)
+    t = texto(pg)
+    assert aviso not in t
+    assert "preview-9.vercel.app" in t          # sigue visible como ignorado, con su "deshacer"
+    pg.get_by_role("link", name=("dejar de ignorar" if lang == "es" else "stop ignoring")).click()
+    pg.wait_for_timeout(1500)
+    assert aviso in texto(pg)
+    assert pg.errores == []
+
+
+# --- Arreglos del QA de diciembre ------------------------------------------
+def test_autorizar_un_dominio_desde_el_aviso(api, crear_sitio, panel):
+    s = crear_sitio(config_base(), dominio="cliente-real.com")
+    api("/api/consent", {"site_id": s["site_id"], "choice": "all", "categories": {}, "version": "1",
+                         "language": "es", "page": "/"},
+        cabeceras={"X-Api-Key": s["key"], "Origin": "https://tienda.cliente-real.es"})
+    pg = panel("es", site_id=s["site_id"])
+    ir(pg, "resumen", espera=1200)
+    t = texto(pg)
+    assert "Parece tuyo" in t and "tienda.cliente-real.es" in t
+    pg.once("dialog", lambda d: d.accept())
+    pg.get_by_role("button", name="Autorizar", exact=True).click()
+    pg.wait_for_timeout(1500)
+    assert "Parece tuyo" not in texto(pg)
+    c = backend.db()
+    dom = c.execute("SELECT domain FROM sites WHERE site_id=?", (s["site_id"],)).fetchone()["domain"]
+    c.close()
+    assert "tienda.cliente-real.es" in dom
+    assert pg.errores == []
+
+
+def test_un_origen_con_comilla_no_rompe_el_panel(crear_sitio, panel):
+    s = crear_sitio(config_base(), dominio="cliente-real.com")
+    c = backend.db()
+    c.execute("INSERT INTO registros_rechazados(site_id,ts,motivo,origen) VALUES(?,?,?,?)",
+              (s["site_id"], backend.now(), "dominio", "a');window.__pwn=1;('"))
+    c.commit(); c.close()
+    pg = panel("es", site_id=s["site_id"])
+    ir(pg, "resumen", espera=1200)
+    pg.get_by_role("button", name="Ignorar", exact=True).click()
+    pg.wait_for_timeout(1200)
+    assert pg.evaluate("() => window.__pwn") is None
+    assert pg.errores == []
+
+
+@pytest.mark.parametrize("lang,titulo,boton", [("es", "Descargar todos los registros", "Descargar CSV"),
+                                               ("en", "Download all records", "Download CSV")])
+def test_registros_ofrece_csv(crear_sitio, panel, lang, titulo, boton):
+    s = crear_sitio(config_base())
+    pg = panel(lang, site_id=s["site_id"])
+    ir(pg, "registros")
+    assert titulo in texto(pg)
+    with pg.expect_download() as d:
+        pg.get_by_role("button", name=boton, exact=True).click()
+    assert d.value.suggested_filename.endswith(".csv")
+
+
+def test_comprobar_instalacion_rechaza_otra_web(crear_sitio, panel):
+    s = crear_sitio(config_base(), dominio="cliente-real.com")
+    pg = panel("en", site_id=s["site_id"])
+    ir(pg, "instalar")
+    assert "Check the installation" in texto(pg)
+    pg.fill("#inst-url", "https://otra-web.com")
+    pg.get_by_role("button", name="Check", exact=True).click()
+    pg.wait_for_timeout(1200)
+    t = pg.inner_text("#inst-res")
+    assert "authorized domains" in t
     assert pg.errores == []

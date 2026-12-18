@@ -131,6 +131,11 @@ DEFAULT_CONFIG = {
 # ---------------------------------------------------------------- base de datos
 # Registro publico. Apagado: las cuentas las crea un administrador.
 REGISTRO_ABIERTO = os.environ.get("REGISTRO_ABIERTO") == "1"
+# Dias que dura una sesion del panel antes de pedir login otra vez.
+SESION_DIAS = int(os.environ.get("SESION_DIAS", "14"))
+# Tope del cuerpo de una peticion. Lo mas grande que se manda es una config
+# con CSS propio o un inventario de cookies: muy por debajo de esto.
+MAX_CUERPO = 2 * 1024 * 1024
 # Clave compartida con el worker del escaner. Sin ella, el endpoint que
 # reparte trabajo queda cerrado: es la unica puerta del backend que no pasa
 # por el login del panel.
@@ -168,6 +173,12 @@ def init_db():
     CREATE TABLE IF NOT EXISTS registros_rechazados(
       site_id TEXT, ts TEXT, motivo TEXT, origen TEXT);
     CREATE INDEX IF NOT EXISTS ix_rechazos ON registros_rechazados(site_id, ts);
+    -- Origenes de rechazos que alguien del panel decidio ignorar (pruebas en
+    -- local, previews de Vercel...). Solo esconden el aviso: los rechazos se
+    -- siguen anotando, y "dejar de ignorar" los vuelve a mostrar.
+    CREATE TABLE IF NOT EXISTS rechazos_ignorados(
+      site_id TEXT, motivo TEXT, origen TEXT, quien TEXT, ts TEXT,
+      PRIMARY KEY(site_id, motivo, origen));
     -- role:   super | admin | user      (super es el dueno de la instalacion)
     -- status: activo | pendiente        (el alta por registro nace pendiente)
     CREATE TABLE IF NOT EXISTS users(
@@ -603,6 +614,50 @@ def procedencia(headers):
     return pais, region, fuente
 
 
+# Lo que puede mandar el bundle en "choice". "all-gpc" es aceptar todo con la
+# senal GPC encendida (se aceptan todas menos la venta de datos).
+# "accept" y "reject" son de versiones antiguas del banner (y del smoke test):
+# se siguen aceptando por si queda alguna copia servida desde otro sitio.
+DECISIONES_VALIDAS = ("all", "all-gpc", "none", "custom", "gpc", "accept", "reject")
+
+
+def valida_registro(data):
+    """(campos limpios, motivo del fallo). Sin fallo, motivo = ""."""
+    choice = data.get("choice")
+    if choice not in DECISIONES_VALIDAS:
+        return {}, "decision desconocida"
+    cats = data.get("categories")
+    if isinstance(cats, list):
+        # Formato antiguo: la lista de categorias aceptadas.
+        if len(cats) > 40 or not all(isinstance(k, str) and 0 < len(k) <= 64 and k.isprintable()
+                                     for k in cats):
+            return {}, "categorias con formato incorrecto"
+    elif cats is not None:
+        if not isinstance(cats, dict) or len(cats) > 40:
+            return {}, "categorias con formato incorrecto"
+        limpias = {}
+        for k, v in cats.items():
+            # Cualquier id que el cliente haya puesto a su categoria (con tildes
+            # incluidas): lo que se corta es lo absurdo, no lo distinto.
+            if not isinstance(k, str) or not (0 < len(k) <= 64) or not k.isprintable():
+                return {}, "categoria con nombre incorrecto"
+            if isinstance(v, bool):
+                limpias[k] = v
+            elif v in (0, 1):
+                limpias[k] = bool(v)
+            else:
+                return {}, "categoria con valor que no es si/no"
+        cats = limpias
+    cid = data.get("consent_id")
+    if cid is not None and (not isinstance(cid, str) or len(cid) > 64):
+        return {}, "consent_id incorrecto"
+    fuera = {"categories": cats}
+    for campo, tope in (("version", 64), ("language", 16)):
+        v = data.get(campo)
+        fuera[campo] = str(v)[:tope] if v is not None else None
+    return fuera, ""
+
+
 TOPE_RECHAZOS_HORA = 200
 
 
@@ -613,6 +668,17 @@ def hace(horas=0, dias=0):
     return t.isoformat().replace("+00:00", "Z")
 
 
+# Origenes que nunca son un visitante real: el equipo probando en su maquina.
+# Antes llenaban el aviso rojo del panel ("se estan perdiendo pruebas") con
+# rechazos de 127.0.0.1 que no se pueden arreglar ni quitar.
+ORIGENES_LOCALES = ("localhost", "127.0.0.1", "::1", "0.0.0.0", "[::1]")
+
+
+def es_origen_local(origen):
+    o = (origen or "").strip().lower()
+    return o in ORIGENES_LOCALES or o.endswith(".localhost") or o.endswith(".local")
+
+
 def anota_rechazo(c, site_id, motivo, origen):
     """Guarda un registro rechazado de un sitio que existe. Con tope por hora:
     la clave publica viaja en el HTML de todos los clientes, asi que
@@ -621,6 +687,8 @@ def anota_rechazo(c, site_id, motivo, origen):
     try:
         if not site_id or not c.execute("SELECT 1 FROM sites WHERE site_id=?",
                                         (site_id,)).fetchone():
+            return
+        if es_origen_local(origen):
             return
         hace_hora = hace(horas=1)
         n = c.execute("SELECT COUNT(*) FROM registros_rechazados WHERE site_id=? AND ts>=?",
@@ -634,15 +702,81 @@ def anota_rechazo(c, site_id, motivo, origen):
         print("[rechazos] no se pudo anotar: %s" % e)
 
 
+# Origenes que no son una instalacion del cliente sino una copia de paso de
+# su pagina: traductores, caches y archivos. Ahi el banner funciona igual pero
+# no hay nada que autorizar.
+ORIGENES_DE_PASO = ("translate.goog", "translate.googleusercontent.com",
+                    "webcache.googleusercontent.com", "googleusercontent.com",
+                    "translatoruser-int.com", "microsofttranslator.com",
+                    "web.archive.org", "archive.org", "archive.ph", "archive.today",
+                    "bingj.com", "yandex.net")
+# Sufijos de dos niveles (co.uk, com.mx...) para sacar el "nombre" de un dominio.
+_SEGUNDO_NIVEL = ("com", "co", "org", "net", "gob", "gov", "edu", "ac", "or", "ne")
+
+
+def nombre_de_dominio(host):
+    """'tienda.ejemplo.com.mx' -> 'ejemplo'. Aproximado, pero basta para ver
+    que ejemplo.net o staging.ejemplo.io son del mismo dueno que ejemplo.com."""
+    partes = [x for x in (host or "").lower().split(".") if x]
+    if len(partes) < 2:
+        return host or ""
+    if len(partes) >= 3 and len(partes[-1]) == 2 and partes[-2] in _SEGUNDO_NIVEL:
+        return partes[-3]
+    return partes[-2]
+
+
+def tipo_de_rechazo(motivo, origen, dominios):
+    """Que es cada grupo de rechazos, para que el panel diga que hacer:
+    tuyo        -> parece del cliente (mismo nombre, otra extension o
+                   subdominio de otra extension): autorizarlo.
+    de_paso     -> traductor, cache o archivo: no hay nada que hacer.
+    ajeno       -> otra web con el codigo copiado: ignorar.
+    clave       -> el codigo pegado lleva una clave que ya no es la del sitio.
+    formato     -> la peticion no tenia forma de registro: no la mando el banner."""
+    if motivo in ("clave", "formato"):
+        return motivo
+    o = (origen or "").lower()
+    if any(o == x or o.endswith("." + x) for x in ORIGENES_DE_PASO):
+        return "de_paso"
+    nombres = {nombre_de_dominio(d.strip()) for d in (dominios or "").split(",") if d.strip()}
+    if o and nombre_de_dominio(o) in nombres:
+        return "tuyo"
+    return "ajeno"
+
+
 def resumen_rechazos(c, site_id, dias=7):
-    """Lo que ve el panel: los rechazos de los ultimos dias, agrupados."""
+    """Lo que ve el panel: los rechazos de los ultimos dias, agrupados.
+
+    El total es el de TODOS los grupos, no solo de los que se listan: antes se
+    sumaban solo los 5 primeros y el aviso decia 22 donde habia 50. Los grupos
+    de un dominio que ya se autorizo despues no cuentan: ese problema ya esta
+    resuelto aunque sus rechazos sigan dentro de la ventana."""
     desde = hace(dias=dias)
-    filas = c.execute(
+    fila = c.execute("SELECT domain FROM sites WHERE site_id=?", (site_id,)).fetchone()
+    dominios = (fila["domain"] if fila else "") or ""
+    ign = {(f["motivo"], f["origen"]) for f in c.execute(
+        "SELECT motivo, origen FROM rechazos_ignorados WHERE site_id=?", (site_id,))}
+    filas = [dict(f) for f in c.execute(
         "SELECT motivo, origen, COUNT(*) AS n, MAX(ts) AS ultimo FROM registros_rechazados "
-        "WHERE site_id=? AND ts>=? GROUP BY motivo, origen ORDER BY ultimo DESC LIMIT 5",
-        (site_id, desde)).fetchall()
-    return {"dias": dias, "total": sum(f["n"] for f in filas),
-            "grupos": [dict(f) for f in filas]}
+        "WHERE site_id=? AND ts>=? GROUP BY motivo, origen ORDER BY ultimo DESC",
+        (site_id, desde)).fetchall()]
+    # Los locales que ya estaban anotados de antes de este cambio tampoco cuentan.
+    filas = [f for f in filas if not es_origen_local(f["origen"])]
+    filas = [f for f in filas if not (f["motivo"] == "dominio" and f["origen"]
+                                      and origen_permitido(f["origen"], "", dominios))]
+    vistas = [f for f in filas if (f["motivo"], f["origen"] or "") not in ign]
+    for f in vistas:
+        f["tipo"] = tipo_de_rechazo(f["motivo"], f["origen"], dominios)
+    # Primero lo que el cliente puede arreglar, luego lo demas; dentro, lo mas
+    # reciente arriba.
+    orden = {"clave": 0, "tuyo": 1, "formato": 2, "ajeno": 3, "de_paso": 4}
+    vistas.sort(key=lambda f: f["ultimo"], reverse=True)
+    vistas.sort(key=lambda f: orden.get(f["tipo"], 9))
+    TOPE = 10
+    return {"dias": dias, "total": sum(f["n"] for f in vistas), "grupos": vistas[:TOPE],
+            "mas": max(0, len(vistas) - TOPE),
+            "accionables": sum(f["n"] for f in vistas if f["tipo"] in ("clave", "tuyo")),
+            "ignorados": [{"motivo": m, "origen": o} for (m, o) in sorted(ign)]}
 
 
 def region_de(headers):
@@ -660,6 +794,189 @@ def region_de(headers):
 # parsea esta config.
 VETADAS_JSON = ("__proto__", "constructor", "prototype")
 
+
+# cookiePatterns escritos como texto suelto ("_gcl") los trata el bundle como
+# Analytics: se borran solo si se deniega la analitica. Asi, quien aceptaba
+# SOLO Analytics se quedaba con las cookies de Google Ads (_gcl_au) y de Meta.
+# Se arregla al SERVIR la config, sin tocar el bundle ni lo guardado: los
+# prefijos conocidos se mandan ya como {match, category} con la categoria del
+# sitio que lleva la senal correcta. Lo desconocido se deja como estaba.
+PREFIJOS_PUBLICIDAD = ("_gcl", "_fbp", "_fbc", "_uet", "_ttp", "_pin_unauth",
+                       "_scid", "_rdt_uuid", "li_fat_id")
+PREFIJOS_ANALITICA = ("_ga", "_gid", "_gat", "__utm", "_hj", "_clck", "_clsk", "_pk_")
+# Lo mismo que trae el bundle cuando la config no dice nada.
+PATRONES_POR_DEFECTO = ["_ga", "_gid", "_gat", "__utm", "_gcl"]
+
+
+def _categoria_con_senal(cats, senal):
+    for c in cats:
+        if isinstance(c, dict) and c.get("id") and not c.get("locked") and \
+                isinstance(c.get("signals"), list) and senal in c["signals"]:
+            return c["id"]
+    return None
+
+
+def normaliza_patrones(cfg):
+    cats = cfg.get("categories")
+    if not isinstance(cats, list) or not cats:
+        return cfg              # sin categorias propias no hay a que asignar
+    pats = cfg.get("cookiePatterns")
+    if not isinstance(pats, list) or not pats:
+        pats = list(PATRONES_POR_DEFECTO)
+    pub = _categoria_con_senal(cats, "ad_storage")
+    ana = _categoria_con_senal(cats, "analytics_storage")
+    out = []
+    for p in pats:
+        if isinstance(p, str):
+            if pub and p.startswith(PREFIJOS_PUBLICIDAD):
+                out.append({"match": p, "category": pub}); continue
+            if ana and p.startswith(PREFIJOS_ANALITICA):
+                out.append({"match": p, "category": ana}); continue
+        out.append(p)
+    cfg["cookiePatterns"] = out
+    return cfg
+
+
+def _reglas_canon(reglas):
+    out = []
+    for r in (reglas if isinstance(reglas, list) else []):
+        if isinstance(r, dict) and r.get("match") and r.get("mode") != "notify":
+            out.append((str(r.get("match")).lower().lstrip("*.").strip(),
+                        str(r.get("path") or "").lower(), str(r.get("category") or "")))
+    return sorted(set(out))
+
+
+def huella_instalacion(cfg):
+    """Lo que el panel mete en el codigo de instalacion (buildSnippet)."""
+    g = cfg.get("gcm") if isinstance(cfg.get("gcm"), dict) else {}
+    avanzado = g.get("mode") == "advanced"
+    senales = []
+    if avanzado:
+        for c in cfg.get("categories") or []:
+            if isinstance(c, dict):
+                senales.append((str(c.get("id")), bool(c.get("locked")),
+                                tuple(c.get("signals") or []) if isinstance(c.get("signals"), list) else ()))
+    return json.dumps({
+        "avanzado": avanzado,
+        "espera": g.get("waitForUpdate") if avanzado else None,
+        "redaccion": g.get("adsDataRedaction") if avanzado else None,
+        "passthrough": g.get("urlPassthrough") if avanzado else None,
+        "ns": cfg.get("namespace") if avanzado else None,
+        "senales": senales,
+        "version": cfg.get("consentVersion") or "",
+        "reglas": _reglas_canon(cfg.get("autoBlock")),
+    }, sort_keys=True, default=str)
+
+
+UA_COMPROBAR = "Mozilla/5.0 (compatible; OptwardScanner/1.0; +https://optward.com)"
+
+
+def comprueba_instalacion(html, site_id, cfg):
+    """Compara el HTML publicado con la config guardada. Devuelve una lista de
+    {estado: ok|aviso|error, texto, texto_en}. Solo lee: no cambia nada."""
+    res = []
+    def r(estado, es, en):
+        res.append({"estado": estado, "texto": es, "texto_en": en})
+    pos_bundle = html.find("consent-banner.js")
+    if pos_bundle < 0:
+        r("error", "Optward no esta instalado en esta pagina: no aparece consent-banner.js.",
+                   "Optward is not installed on this page: consent-banner.js is not there.")
+        return res
+    m = re.search(r'__consentConfig\s*=\s*\{[^<]*?siteId\s*:\s*["\']([^"\']+)["\']', html)
+    if not m:
+        r("aviso", "No se encuentra el siteId en window.__consentConfig. El banner no sabra que configuracion cargar.",
+                   "No siteId found in window.__consentConfig. The banner will not know which configuration to load.")
+    elif m.group(1) != site_id:
+        otro = m.group(1)[:40]
+        r("error", "El codigo instalado es de OTRO sitio de Optward (%s), no de este (%s)." % (otro, site_id),
+                   "The installed code belongs to ANOTHER Optward site (%s), not this one (%s)." % (otro, site_id))
+    else:
+        r("ok", "El codigo de instalacion es de este sitio.", "The install code belongs to this site.")
+    # Orden: el bloque de Optward tiene que ir antes que Google y Meta.
+    pos_cfg = html.find("__consentConfig")
+    inicio = min([x for x in (pos_bundle, pos_cfg) if x >= 0])
+    primeros = []
+    for nombre, patron in (("Google Tag Manager", r"googletagmanager\.com/gtm\.js"),
+                           ("Google Analytics (gtag.js)", r"googletagmanager\.com/gtag/js"),
+                           ("Meta Pixel", r"connect\.facebook\.net")):
+        mm = re.search(patron, html)
+        if mm and mm.start() < inicio:
+            primeros.append(nombre)
+    if primeros:
+        lista = ", ".join(primeros)
+        r("error", "Esto aparece ANTES que el codigo de Optward y carga sin esperar al consentimiento: %s. "
+                   "Mueve el codigo de Optward al principio del <head>." % lista,
+                   "This appears BEFORE the Optward code and loads without waiting for consent: %s. "
+                   "Move the Optward code to the top of the <head>." % lista)
+    else:
+        r("ok", "El codigo de Optward va antes que las etiquetas de Google y Meta.",
+                "The Optward code comes before the Google and Meta tags.")
+    # Etiqueta de Google escrita a mano en el HTML: el navegador la descarga
+    # antes de que exista ningun bloqueador.
+    for mm in re.finditer(r"<script\b[^>]*\bsrc=[\"'][^\"']*googletagmanager\.com/gtag/js[^>]*>", html, re.I):
+        if "text/plain" not in mm.group(0).lower():
+            r("aviso", "La etiqueta de Google Analytics esta escrita en el HTML: el navegador la descarga antes de "
+                       "que Optward pueda pararla. Sustituyela por el bloque de \"Etiqueta de Google escrita en el HTML\".",
+                       "The Google Analytics tag is written in the HTML: the browser downloads it before Optward can "
+                       "stop it. Replace it with the block under \"Google tag written in the HTML\".")
+            break
+    # Modo avanzado: el bloque en linea va dentro del codigo de instalacion.
+    g = cfg.get("gcm") if isinstance(cfg.get("gcm"), dict) else {}
+    cfg_av = g.get("mode") == "advanced"
+    pag_av = "__consentDefaultSet" in html
+    if cfg_av and not pag_av:
+        r("error", "La configuracion esta en modo avanzado de Google, pero el codigo pegado en la pagina es el basico. "
+                   "Vuelve a copiar el codigo de instalacion: hasta entonces el modo avanzado no funciona.",
+                   "The configuration uses Google advanced mode, but the code on the page is the basic one. "
+                   "Copy the install code again: until then advanced mode does not work.")
+    elif pag_av and not cfg_av:
+        r("aviso", "El codigo pegado en la pagina lleva el bloque del modo avanzado de Google, pero la configuracion "
+                   "guardada no tiene \"gcm\": {\"mode\": \"advanced\"}. Si alguien vuelve a copiar el codigo desde el "
+                   "panel, el modo avanzado desaparecera. Anade gcm a la configuracion.",
+                   "The code on the page has the Google advanced mode block, but the saved configuration has no "
+                   "\"gcm\": {\"mode\": \"advanced\"}. If someone copies the code from the panel again, advanced mode "
+                   "will disappear. Add gcm to the configuration.")
+    elif cfg_av:
+        r("ok", "Modo avanzado de Google: la configuracion y el codigo coinciden.",
+                "Google advanced mode: the configuration and the code match.")
+    # Reglas del pre-bloqueador.
+    mm = re.search(r"autoBlock\s*:\s*(\[.*?\])\s*\}\s*;", html, re.S)
+    reglas_pag = None
+    if mm:
+        try:
+            reglas_pag = _reglas_canon(json.loads(mm.group(1)))
+        except Exception:
+            reglas_pag = None
+    reglas_cfg = _reglas_canon(cfg.get("autoBlock"))
+    if reglas_cfg and reglas_pag is None:
+        n = len(reglas_cfg)
+        r("error", "La configuracion tiene %d regla(s) de bloqueo, pero el codigo pegado no lleva el pre-bloqueador. "
+                   "Vuelve a copiar el codigo de instalacion." % n,
+                   "The configuration has %d blocking rule(s), but the code on the page has no pre-blocker. "
+                   "Copy the install code again." % n)
+    elif reglas_pag is not None and reglas_pag != reglas_cfg:
+        faltan = ", ".join(x[0] for x in reglas_cfg if x not in reglas_pag)[:200]
+        sobran = ", ".join(x[0] for x in reglas_pag if x not in reglas_cfg)[:200]
+        r("error", "Las reglas de bloqueo del codigo pegado no son las de la configuracion "
+                   "(faltan en la pagina: %s; sobran: %s). Vuelve a copiar el codigo de instalacion."
+                   % (faltan or "ninguna", sobran or "ninguna"),
+                   "The blocking rules in the code on the page differ from the configuration "
+                   "(missing on the page: %s; extra: %s). Copy the install code again."
+                   % (faltan or "none", sobran or "none"))
+    elif reglas_cfg:
+        n = len(reglas_cfg)
+        r("ok", "Las %d regla(s) de bloqueo del codigo coinciden con la configuracion." % n,
+                "The %d blocking rule(s) in the code match the configuration." % n)
+    # Version de consentimiento (la usa el bloque en linea del modo avanzado).
+    mv = re.search(r'__consentConfig\s*=\s*\{[^<]*?consentVersion\s*:\s*["\']([^"\']*)["\']', html)
+    ver_cfg = str(cfg.get("consentVersion") or "")
+    if mv and ver_cfg and mv.group(1) != ver_cfg:
+        a_, b_ = mv.group(1)[:30], ver_cfg[:30]
+        r("aviso", "El codigo pegado lleva la version \"%s\" y la configuracion \"%s\". Vuelve a copiar el codigo "
+                   "para que coincidan." % (a_, b_),
+                   "The code on the page has version \"%s\" and the configuration \"%s\". Copy the code again so "
+                   "they match." % (a_, b_))
+    return res
 
 def hash_texto(txt):
     """El mismo FNV-1a de 32 bits, dos veces, que calcula el bundle.
@@ -1363,10 +1680,10 @@ def det_normaliza(url):
         return None, "Ese dominio no es publico."
     return url, None
 
-def det_baja(url):
+def det_baja(url, ua="ConsentBanner-Detector/1.0"):
     """Descarga un recurso con limite de tamano y sin seguir a sitios privados."""
     req = urllib.request.Request(url, headers={
-        "User-Agent": "ConsentBanner-Detector/1.0",
+        "User-Agent": ua,
         "Accept": "text/html,text/css,*/*",
     })
     with urllib.request.urlopen(req, timeout=DET_TIMEOUT) as r:
@@ -1540,15 +1857,66 @@ def rate_ok(bucket, ip):
         _hits[clave] = t
         return True
 
+# Rangos publicados por Cloudflare (https://www.cloudflare.com/ips/, ultima
+# actualizacion de su lista: 28 sep 2023). Cambian muy pocas veces; si un dia
+# cambian, se anaden aqui sin tocar nada mas.
+CLOUDFLARE_RANGOS = [ipaddress.ip_network(r) for r in (
+    "173.245.48.0/20", "103.21.244.0/22", "103.22.200.0/22", "103.31.4.0/22",
+    "141.101.64.0/18", "108.162.192.0/18", "190.93.240.0/20", "188.114.96.0/20",
+    "197.234.240.0/22", "198.41.128.0/17", "162.158.0.0/15", "104.16.0.0/13",
+    "104.24.0.0/14", "172.64.0.0/13", "131.0.72.0/22",
+    "2400:cb00::/32", "2606:4700::/32", "2803:f800::/32", "2405:b500::/32",
+    "2405:8100::/32", "2a06:98c0::/29", "2c0f:f248::/32")]
+
+# Hay un proxy de confianza delante (el de Railway) que escribe en
+# X-Forwarded-For quien le abrio la conexion. Sin proxy delante esa cabecera la
+# escribe el propio cliente y no vale nada: en local se usa la conexion.
+CONFIAR_PROXY = os.environ.get(
+    "CONFIAR_PROXY", "1" if os.environ.get("RAILWAY_ENVIRONMENT") else "0") == "1"
+
+
+def es_cloudflare(ip):
+    try:
+        a = ipaddress.ip_address(ip)
+    except ValueError:
+        return False
+    return any(a in red for red in CLOUDFLARE_RANGOS)
+
+
+def _ip_valida(txt):
+    try:
+        return str(ipaddress.ip_address((txt or "").strip()))
+    except ValueError:
+        return ""
+
+
 def ip_cliente(handler):
-    """Detras del proxy de Railway, client_address es siempre la IP del borde:
-    sin esto, el limitador contaria a todos los visitantes como uno solo y el
-    registro legal guardaria la IP equivocada. X-Forwarded-For trae la cadena
-    real, con el visitante primero."""
-    xff = handler.headers.get("X-Forwarded-For", "")
-    if xff:
-        return xff.split(",")[0].strip()
-    return handler.client_address[0]
+    """La IP del visitante, sin fiarse de nada que pueda escribir el.
+
+    Antes se tomaba el PRIMER valor de X-Forwarded-For, que lo manda el
+    navegador: cualquiera podia guardar la IP que quisiera en el registro de
+    consentimiento y saltarse el limitador cambiandola en cada peticion. Y con
+    Cloudflare delante, lo que llegaba era la IP del borde de Cloudflare, no la
+    del visitante.
+
+    Ahora:
+      1. Quien abrio la conexion al proxy de Railway es el ULTIMO valor de
+         X-Forwarded-For (lo pone Railway, no el cliente). Sin proxy de
+         confianza delante, es la conexion misma.
+      2. Si ese par es Cloudflare, la IP del visitante es CF-Connecting-IP, que
+         Cloudflare pisa siempre: no se puede falsear pasando por Cloudflare.
+      3. Si no es Cloudflare (alguien entra directo al dominio de Railway), se
+         queda la IP del par, y CF-Connecting-IP se ignora."""
+    par = handler.client_address[0]
+    if CONFIAR_PROXY:
+        xff = [x.strip() for x in handler.headers.get("X-Forwarded-For", "").split(",") if x.strip()]
+        if xff and _ip_valida(xff[-1]):
+            par = _ip_valida(xff[-1])
+    if es_cloudflare(par):
+        cf = _ip_valida(handler.headers.get("CF-Connecting-IP", ""))
+        if cf:
+            return cf
+    return par
 
 def host_de(url):
     """Devuelve el host de un Origin/Referer, sin esquema ni puerto."""
@@ -1824,9 +2192,24 @@ class H(BaseHTTPRequestHandler):
     def _send(self, code, obj=None, ctype="application/json", raw=None, cookie=None,
               headers=None):
         self.send_response(code)
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Api-Key")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        ruta = urlparse(self.path).path
+        # CORS abierto solo donde lo necesita el banner de los clientes (la API
+        # publica y los archivos estaticos). El panel no se llama nunca desde
+        # otro origen, asi que no tiene por que decir que se puede.
+        if not (ruta.startswith("/dash") or ruta.startswith("/api/scan/")):
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Api-Key")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        if ctype.startswith("text/html"):
+            # Ninguna pagina de Optward se mete en un iframe de otra web: sin
+            # esto se podia montar el panel debajo de una pagina trampa y
+            # hacer pulsar botones sin que se viera (clickjacking).
+            self.send_header("X-Frame-Options", "SAMEORIGIN")
+            self.send_header("Content-Security-Policy", "frame-ancestors 'self'")
+        if SECURE_COOKIES:
+            self.send_header("Strict-Transport-Security", "max-age=31536000")
         for k, v in (headers or {}).items():
             self.send_header(k, v)
         if cookie:
@@ -1840,8 +2223,11 @@ class H(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def _body(self):
-        n = int(self.headers.get("Content-Length", 0))
-        if not n:
+        try:
+            n = int(self.headers.get("Content-Length", 0))
+        except ValueError:
+            return {}
+        if n <= 0 or n > MAX_CUERPO:     # do_POST ya corto los grandes con 413
             return {}
         try:
             return json.loads(self.rfile.read(n) or b"{}")
@@ -1853,7 +2239,14 @@ class H(BaseHTTPRequestHandler):
         if "dash" not in ck:
             return None
         c = db()
-        r = c.execute("SELECT username FROM sessions WHERE token=?", (ck["dash"].value,)).fetchone()
+        r = c.execute("SELECT username, created_at FROM sessions WHERE token=?",
+                      (ck["dash"].value,)).fetchone()
+        # Una sesion caduca a los SESION_DIAS de abrirse. Antes no caducaba
+        # nunca: una cookie robada servia hasta que se cambiara la contrasena.
+        if r and (not r["created_at"] or r["created_at"] < hace(dias=SESION_DIAS)):
+            c.execute("DELETE FROM sessions WHERE token=?", (ck["dash"].value,))
+            c.commit(); c.close()
+            return None
         c.close()
         return r["username"] if r else None
 
@@ -1906,6 +2299,10 @@ class H(BaseHTTPRequestHandler):
             return self.dash_site_get(q)
         if p == "/dash/site/logs":
             return self.dash_site_logs(q)
+        if p == "/dash/site/instalacion":
+            return self.dash_instalacion(q)
+        if p == "/dash/site/logs.csv":
+            return self.dash_site_logs_csv(q)
         if p == "/dash/site/cookies":
             return self.dash_site_cookies(q)
         if p == "/dash/site/scan/estado":
@@ -1921,6 +2318,14 @@ class H(BaseHTTPRequestHandler):
     # ---- POST ----
     def do_POST(self):
         p = urlparse(self.path).path
+        try:
+            largo = int(self.headers.get("Content-Length", 0) or 0)
+        except ValueError:
+            largo = 0
+        if largo > MAX_CUERPO:
+            # Sin leer el cuerpo: se responde y se cierra la conexion.
+            self.close_connection = True
+            return self._send(413, {"error": "peticion demasiado grande"})
         if p == "/api/consent":
             return self.api_consent()
         if p == "/api/aviso-instalacion":
@@ -1965,6 +2370,10 @@ class H(BaseHTTPRequestHandler):
             return self.dash_cookies_apply()
         if p == "/dash/site/scan":
             return self.dash_scan_pedir()
+        if p == "/dash/site/scan/cancelar":
+            return self.dash_scan_cancelar()
+        if p == "/dash/site/rechazos/ignorar":
+            return self.dash_rechazos_ignorar()
         if p == "/dash/site/avisos/visto":
             return self.dash_avisos_visto()
         if p == "/dash/site/vigilancia":
@@ -2051,6 +2460,7 @@ class H(BaseHTTPRequestHandler):
         # Tambien al servir, no solo al guardar: una config escrita antes de
         # este arreglo sigue en la base.
         cfg = limpia_config(json.loads(r["json"]))
+        cfg = normaliza_patrones(cfg)
         cfg["siteId"] = site_id
         cfg["publicKey"] = public_key_for(c, site_id)
         # La vista previa solo se concede con un token firmado por nosotros. El
@@ -2104,6 +2514,15 @@ class H(BaseHTTPRequestHandler):
         if not origen_permitido(origen, propio, row["domain"] if row else ""):
             anota_rechazo(c, site_id, "dominio", origen)
             c.close(); return self._send(403, {"error": "origen no autorizado para este site_id"})
+        # El registro es una prueba: solo entra lo que el bundle puede mandar.
+        # Antes se guardaba cualquier cosa ("hola", categorias como texto), y
+        # con la clave publica del HTML cualquiera podia llenar el historial de
+        # un cliente de decisiones sin sentido que el panel contaba igual.
+        limpio, fallo = valida_registro(data)
+        if fallo:
+            anota_rechazo(c, site_id, "formato", origen)
+            c.close(); return self._send(400, {"error": "registro invalido: " + fallo})
+        data.update(limpio)
         cid = data.get("consent_id") or str(uuid.uuid4())
         # APPEND-ONLY: solo INSERT, nunca UPDATE/DELETE.
         # La cabecera manda sobre lo que diga el cuerpo: el navegador la envia
@@ -2180,7 +2599,12 @@ class H(BaseHTTPRequestHandler):
         token = secrets.token_hex(24)
         c.execute("INSERT INTO sessions VALUES(?,?,?)", (token, d["username"], now()))
         c.commit(); c.close()
-        ck = "dash=%s; Path=/; HttpOnly; SameSite=Lax%s" % (token, "; Secure" if SECURE_COOKIES else "")
+        # De paso se limpian las caducadas de todo el mundo, para que la tabla
+        # no crezca sin fin.
+        c2 = db(); c2.execute("DELETE FROM sessions WHERE created_at < ?", (hace(dias=SESION_DIAS),))
+        c2.commit(); c2.close()
+        ck = "dash=%s; Path=/; Max-Age=%d; HttpOnly; SameSite=Lax%s" % (
+            token, SESION_DIAS * 86400, "; Secure" if SECURE_COOKIES else "")
         self._send(200, {"ok": True}, cookie=ck)
 
     # ---- Alta de cuenta (publico) -----------------------------------------
@@ -2498,12 +2922,23 @@ class H(BaseHTTPRequestHandler):
                                 previa.get("consentVersion") == cfg.get("consentVersion"))
             except Exception:
                 cambio_texto = False
+        # Lo que va DENTRO del codigo de instalacion (modo avanzado, reglas del
+        # pre-bloqueador, version). Si cambia, el codigo pegado en el sitio
+        # se queda viejo y hay que volver a copiarlo: hasta ahora nadie lo
+        # decia y el modo avanzado se podia quedar a medias sin que se notara.
+        codigo_cambiado = False
+        if row:
+            try:
+                codigo_cambiado = huella_instalacion(json.loads(row["json"])) != huella_instalacion(cfg)
+            except Exception:
+                codigo_cambiado = False
         newv = (row["version"] if row else 0) + 1
         c.execute("UPDATE site_config SET version=?, json=?, updated_at=? WHERE site_id=?",
                   (newv, json.dumps(cfg), now(), site_id))
         c.commit(); c.close()
         self._send(200, {"ok": True, "version": newv,
-                         "texto_cambiado": cambio_texto})
+                         "texto_cambiado": cambio_texto,
+                         "codigo_cambiado": codigo_cambiado})
 
     def dash_preview_token(self, q):
         """El panel pide un enlace de vista previa firmado. Caduca en 4 horas."""
@@ -2588,6 +3023,94 @@ class H(BaseHTTPRequestHandler):
         c.close()
         self._send(200, {"counts": counts, "total": total, "rows": rows,
                          "textos": textos})
+
+    def dash_instalacion(self, q):
+        """Lee la pagina publicada y la compara con la config guardada. Para
+        ver lo que el panel no puede ver: el codigo que de verdad esta pegado."""
+        u = self._user(); site_id = (q.get("site_id") or [""])[0]
+        if not u or not self._owns(u, site_id):
+            return self._send(401, {"error": "no auth"})
+        if not rate_ok("detect", ip_cliente(self)):
+            return self._send(429, {"error": "demasiadas comprobaciones, espera un poco"})
+        c = db()
+        fila = c.execute("SELECT domain FROM sites WHERE site_id=?", (site_id,)).fetchone()
+        r = c.execute("SELECT json FROM site_config WHERE site_id=?", (site_id,)).fetchone()
+        c.close()
+        dominios = [x.strip() for x in ((fila["domain"] if fila else "") or "").split(",") if x.strip()]
+        url = (q.get("url") or [""])[0].strip() or (dominios[0] if dominios else "")
+        if url and not re.match(r"^https?://", url, re.I):
+            url = "https://" + url
+        host = (urlparse(url).hostname or "").lower()
+        # Solo paginas del propio sitio: esto no es un descargador general.
+        if dominios and not any(host == d or host.endswith("." + d) for d in dominios):
+            return self._send(400, {"error": "Esa direccion no es de los dominios autorizados de este sitio."})
+        url, err = det_normaliza(url)
+        if err:
+            return self._send(400, {"error": err})
+        try:
+            html = det_baja(url, ua=UA_COMPROBAR)
+        except Exception as e:
+            det = str(e)[:120]
+            return self._send(200, {"url": url, "resultados": [{"estado": "error",
+                "texto": "No se pudo leer la pagina (%s). Si el sitio tiene proteccion contra bots, "
+                         "compruebalo a mano." % det,
+                "texto_en": "Could not read the page (%s). If the site has bot protection, "
+                            "check it by hand." % det}]})
+        cfg = json.loads(r["json"]) if r else {}
+        self._send(200, {"url": url, "resultados": comprueba_instalacion(html, site_id, cfg)})
+
+    def dash_site_logs_csv(self, q):
+        """Todos los registros de un sitio en CSV, opcionalmente entre dos
+        fechas (AAAA-MM-DD, ambas incluidas). El panel solo enseña los 25
+        ultimos; para auditar o contar hace falta el historial entero."""
+        u = self._user(); site_id = (q.get("site_id") or [""])[0]
+        if not u or not self._owns(u, site_id):
+            return self._send(401, {"error": "no auth"})
+        desde = (q.get("desde") or [""])[0][:10]
+        hasta = (q.get("hasta") or [""])[0][:10]
+        sql = ("SELECT ts,choice,categories,gpc,region,modo,pagina,language,version_texto,"
+               "texto_hash,consent_id,ip FROM consent_logs WHERE site_id=?")
+        args = [site_id]
+        if re.match(r"^\d{4}-\d{2}-\d{2}$", desde):
+            sql += " AND ts>=?"; args.append(desde)
+        if re.match(r"^\d{4}-\d{2}-\d{2}$", hasta):
+            sql += " AND ts<?"; args.append(hasta + "T99")   # todo el dia "hasta"
+        sql += " ORDER BY id"
+        import csv, io
+        buf = io.StringIO()
+        w = csv.writer(buf)
+        w.writerow(["fecha_utc", "decision", "categorias_aceptadas", "categorias_json", "gpc",
+                    "region", "regimen", "pagina", "idioma", "version", "texto_hash",
+                    "consent_id", "ip"])
+
+        def celda(v):
+            v = "" if v is None else str(v)
+            # Una celda que empieza por = + - @ la ejecuta Excel como formula.
+            return ("'" + v) if v[:1] in ("=", "+", "-", "@") else v
+        c = db()
+        for r in c.execute(sql, args):
+            try:
+                cats = json.loads(r["categories"] or "null")
+            except Exception:
+                cats = None
+            if isinstance(cats, dict):
+                acept = ",".join(k for k, v in cats.items() if v)
+            elif isinstance(cats, list):          # formato antiguo
+                acept = ",".join(str(k) for k in cats)
+            else:
+                acept = ""
+            w.writerow([celda(x) for x in (r["ts"], r["choice"], acept, r["categories"], r["gpc"],
+                                           r["region"], r["modo"], r["pagina"], r["language"],
+                                           r["version_texto"], r["texto_hash"], r["consent_id"],
+                                           r["ip"])])
+        c.close()
+        nombre = "registros-%s%s.csv" % (re.sub(r"[^A-Za-z0-9_-]", "", site_id),
+                                         ("-desde-" + desde) if desde else "")
+        # BOM para que Excel abra las tildes bien.
+        self._send(200, raw=("\ufeff" + buf.getvalue()).encode("utf-8"),
+                   ctype="text/csv; charset=utf-8",
+                   headers={"Content-Disposition": 'attachment; filename="%s"' % nombre,
+                            "Cache-Control": "no-store"})
 
     # ---- Deteccion de cookies -------------------------------------------
     # El bundle manda lo que ve en document.cookie en el sitio real. No es una
@@ -2836,6 +3359,51 @@ class H(BaseHTTPRequestHandler):
         c.commit(); jid = cur.lastrowid; c.close()
         self._send(200, {"ok": True, "id": jid, "estado": "pendiente", "url": url})
 
+    def dash_rechazos_ignorar(self):
+        """Ignora (o deja de ignorar, con "deshacer": true) un origen de
+        rechazos de un sitio. Solo cambia lo que muestra el panel."""
+        u = self._user(); d = self._body() or {}; site_id = d.get("site_id")
+        if not u or not self._owns(u, site_id):
+            return self._send(401, {"error": "no auth"})
+        motivo = str(d.get("motivo") or "")[:20]
+        origen = str(d.get("origen") or "")[:120]
+        if motivo not in ("clave", "dominio", "formato"):
+            return self._send(400, {"error": "motivo no valido"})
+        c = db()
+        if d.get("deshacer"):
+            c.execute("DELETE FROM rechazos_ignorados WHERE site_id=? AND motivo=? AND origen=?",
+                      (site_id, motivo, origen))
+        else:
+            c.execute("INSERT OR REPLACE INTO rechazos_ignorados(site_id,motivo,origen,quien,ts) "
+                      "VALUES(?,?,?,?,?)", (site_id, motivo, origen, str(u)[:80], now()))
+        c.commit()
+        r = resumen_rechazos(c, site_id); c.close()
+        self._send(200, {"ok": True, "rechazos": r})
+
+    def dash_scan_cancelar(self):
+        """Cancela los escaneos abiertos (en cola o corriendo) de un sitio.
+
+        Sin esto, un escaneo pedido cuando no habia worker se quedaba en cola
+        para siempre, y como el panel no deja pedir otro mientras haya uno
+        abierto, el sitio no se podia volver a escanear. Tambien sirve para
+        parar uno que se esta llevando demasiado tiempo.
+
+        El token se cambia y no se borra: "terminar" acepta token NULL (los
+        trabajos viejos no tenian), asi que un worker que llegara tarde con el
+        resultado lo volveria a marcar como hecho. Con un token que no es el
+        suyo, "terminar" lo ignora y "sigo" le contesta vivo=False: el worker
+        deja de gastar un navegador en un trabajo que ya nadie quiere."""
+        u = self._user(); d = self._body() or {}; site_id = d.get("site_id")
+        if not u or not self._owns(u, site_id):
+            return self._send(401, {"error": "no auth"})
+        c = db()
+        cur = c.execute("UPDATE scan_jobs SET estado='cancelado', terminado=?, token=?, "
+                        "resumen=? WHERE site_id=? AND estado IN ('pendiente','corriendo')",
+                        (now(), "cancelado-" + secrets.token_hex(8),
+                         ("cancelado por " + str(u))[:400], site_id))
+        c.commit(); c.close()
+        self._send(200, {"ok": True, "cancelados": cur.rowcount})
+
     def dash_scan_estado(self, q):
         u = self._user(); site_id = (q.get("site_id") or [""])[0]
         if not u or not self._owns(u, site_id):
@@ -3041,7 +3609,8 @@ class H(BaseHTTPRequestHandler):
             if not isinstance(foto, dict) or foto.get("muro") or foto.get("parcial"):
                 foto = None
             cur = c.execute("UPDATE scan_jobs SET estado=?, terminado=?, resumen=?, "
-                            "informe=?, datos=? WHERE id=? AND (token=? OR token IS NULL)",
+                            "informe=?, datos=? WHERE id=? AND (token=? OR token IS NULL) "
+                            "AND estado <> 'cancelado'",
                             (str(d.get("estado") or "hecho")[:20], now(),
                              str(d.get("resumen") or "")[:400],
                              str(d.get("informe") or "")[:120000],
