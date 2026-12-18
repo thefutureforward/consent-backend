@@ -156,3 +156,80 @@ def test_el_login_se_limita_por_ip(api):
     estados = [api("/dash/login", {"username": "nadie", "password": "x"})[0] for _ in range(tope + 2)]
     assert estados[0] == 401
     assert estados[-1] == 429
+
+
+# --- Cancelar escaneos ------------------------------------------------------
+def test_cancelar_un_escaneo_libera_el_sitio_y_el_worker_tardio_no_lo_pisa(api, admin, crear_sitio):
+    """Un escaneo pedido sin worker se quedaba en cola para siempre, y el panel
+    no deja pedir otro mientras haya uno abierto: el sitio quedaba bloqueado."""
+    s = crear_sitio(config_base())
+    st, r, _ = api("/dash/site/scan", {"site_id": s["site_id"], "url": "https://x.example/"}, cookie=admin)
+    assert st == 200 and r["estado"] == "pendiente"
+    # El worker lo toma (queda "corriendo") y tarda.
+    st, t, _ = _cola(api, {"accion": "tomar"})
+    job = t["job"]; assert job and job["id"] == r["id"]
+    st, c, _ = api("/dash/site/scan/cancelar", {"site_id": s["site_id"]}, cookie=admin)
+    assert st == 200 and c["cancelados"] == 1
+    # El latido le dice que pare, y su resultado tardio se ignora.
+    assert _cola(api, {"accion": "sigo", "id": job["id"], "token": job["token"]})[1]["vivo"] is False
+    st, fin, _ = _cola(api, {"accion": "terminar", "id": job["id"], "token": job["token"],
+                              "estado": "hecho", "resumen": "tarde", "informe": "", "datos": None})
+    assert fin["ignorado"] is True
+    st, e, _ = api("/dash/site/scan/estado?site_id=" + s["site_id"], cookie=admin)
+    assert e["rows"][0]["estado"] == "cancelado"
+    # Y se puede pedir otro.
+    st, r2, _ = api("/dash/site/scan", {"site_id": s["site_id"], "url": "https://x.example/"}, cookie=admin)
+    assert st == 200 and not r2.get("ya_estaba") and r2["id"] != r["id"]
+    api("/dash/site/scan/cancelar", {"site_id": s["site_id"]}, cookie=admin)
+
+
+def test_no_se_cancela_el_escaneo_de_otra_cuenta(api, admin, crear_sitio):
+    ajeno = crear_sitio(config_base())
+    api("/dash/site/scan", {"site_id": ajeno["site_id"], "url": "https://x.example/"}, cookie=admin)
+    api("/dash/users/create", {"username": "normal_cancela", "password": "clave-larga-1", "role": "user"}, cookie=admin)
+    st, _, hd = api("/dash/login", {"username": "normal_cancela", "password": "clave-larga-1"})
+    normal = (hd.get("Set-Cookie") or "").split(";")[0]
+    assert api("/dash/site/scan/cancelar", {"site_id": ajeno["site_id"]}, cookie=normal)[0] == 401
+    st, e, _ = api("/dash/site/scan/estado?site_id=" + ajeno["site_id"], cookie=admin)
+    assert e["rows"][0]["estado"] == "pendiente"
+    api("/dash/site/scan/cancelar", {"site_id": ajeno["site_id"]}, cookie=admin)
+
+
+# --- Rechazos: pruebas locales e ignorados ----------------------------------
+def test_los_rechazos_desde_localhost_no_cuentan(api, crear_sitio):
+    """El aviso rojo se llenaba con rechazos de 127.0.0.1: el equipo probando
+    en su maquina. No es un visitante real y no se puede arreglar."""
+    s = crear_sitio(config_base(), dominio="cliente-real.com")
+    # (localhost a secas no sirve aqui: es el host del propio backend de las
+    # pruebas, y ese siempre esta permitido.)
+    for origen in ("http://127.0.0.1:3000", "http://[::1]:5173", "http://app.localhost"):
+        assert api("/api/consent", registro(s["site_id"]),
+                   cabeceras={"X-Api-Key": s["key"], "Origin": origen})[0] == 403
+    assert _rechazos(s["site_id"]) == []
+
+
+def test_ignorar_un_origen_lo_quita_del_aviso_y_se_puede_deshacer(api, admin, crear_sitio):
+    s = crear_sitio(config_base(), dominio="cliente-real.com")
+    for origen in ("https://preview-123.vercel.app", "https://copia.net"):
+        api("/api/consent", registro(s["site_id"]), cabeceras={"X-Api-Key": s["key"], "Origin": origen})
+    st, r, _ = api("/dash/site/rechazos/ignorar", {"site_id": s["site_id"], "motivo": "dominio",
+                                                   "origen": "preview-123.vercel.app"}, cookie=admin)
+    assert st == 200
+    d = api("/dash/site/get?site_id=" + s["site_id"], cookie=admin)[1]["rechazos"]
+    assert d["total"] == 1 and [g["origen"] for g in d["grupos"]] == ["copia.net"]
+    assert d["ignorados"] == [{"motivo": "dominio", "origen": "preview-123.vercel.app"}]
+    # Se siguen anotando: ignorar solo cambia lo que muestra el panel.
+    assert len(_rechazos(s["site_id"])) == 2
+    api("/dash/site/rechazos/ignorar", {"site_id": s["site_id"], "motivo": "dominio",
+                                        "origen": "preview-123.vercel.app", "deshacer": True}, cookie=admin)
+    d = api("/dash/site/get?site_id=" + s["site_id"], cookie=admin)[1]["rechazos"]
+    assert d["total"] == 2 and d["ignorados"] == []
+
+
+def test_no_se_ignoran_rechazos_de_otra_cuenta(api, admin, crear_sitio):
+    ajeno = crear_sitio(config_base(), dominio="cliente-real.com")
+    api("/dash/users/create", {"username": "normal_ignora", "password": "clave-larga-1", "role": "user"}, cookie=admin)
+    _, _, hd = api("/dash/login", {"username": "normal_ignora", "password": "clave-larga-1"})
+    normal = (hd.get("Set-Cookie") or "").split(";")[0]
+    assert api("/dash/site/rechazos/ignorar", {"site_id": ajeno["site_id"], "motivo": "dominio",
+                                               "origen": "x.net"}, cookie=normal)[0] == 401

@@ -1193,6 +1193,51 @@ var DICT = {
   "Anade ese dominio en Instalar > Dominios autorizados, o vuelve a pegar el codigo de instalacion.": "Add that domain in Install > Allowed domains, or paste the installation code again.",
   "Vuelve a pegar el codigo de instalacion de este sitio.": "Paste this site's installation code again.",
   "Se estan perdiendo pruebas de consentimiento.": "Consent records are being lost.",
+  "Ignorar": "Ignore",
+  "dejar de ignorar": "stop ignoring",
+  "Origenes ignorados:": "Ignored origins:",
+  "Ese dominio no es publico.": "That domain is not public.",
+  "Falta la URL.": "The URL is missing.",
+  "Solo http o https.": "Only http or https.",
+  "URL invalida.": "Invalid URL.",
+  "Esa direccion no es de los dominios autorizados de este sitio.": "That address is not one of this site's authorized domains.",
+  "demasiadas comprobaciones, espera un poco": "too many checks, wait a moment",
+  "Este cambio afecta al codigo de instalacion (modo de Google, reglas de bloqueo o version).": "This change affects the install code (Google mode, blocking rules or version).",
+  "Vuelve a copiar el codigo desde Instalar y pegalo en el sitio. Despues pulsa Comprobar la instalacion para confirmarlo.": "Copy the code again from Install and paste it on the site. Then press Check the installation to confirm.",
+  "Comprobar la instalacion": "Check the installation",
+  "Lee la pagina publicada y la compara con esta configuracion: que el codigo sea de este sitio, que vaya antes que Google y que el modo de Google y las reglas de bloqueo coincidan.": "Reads the published page and compares it with this configuration: that the code belongs to this site, that it comes before Google, and that the Google mode and blocking rules match.",
+  "Tambien puedes abrir el sitio de ejemplo para ver el banner con esta configuracion:": "You can also open the sample site to see the banner with this configuration:",
+  "Leyendo la pagina...": "Reading the page...",
+  "Pagina revisada:": "Page checked:",
+  "No se pudo comprobar.": "Could not check.",
+  "Descargar todos los registros": "Download all records",
+  "El historial completo en CSV, para auditar o sacar porcentajes. Deja las fechas vacias para descargarlo entero.": "The full history as CSV, for audits or percentages. Leave the dates empty to download everything.",
+  "Hasta": "To",
+  "Descargar CSV": "Download CSV",
+  "Activa la deteccion con": "Turn detection on with",
+  "Clave antigua": "Old key",
+  "El codigo pegado en esta web lleva una clave que ya no es la de este sitio. Vuelve a copiar el codigo de instalacion y pegalo de nuevo.": "The code pasted on this website carries a key that no longer belongs to this site. Copy the install code again and paste it in.",
+  "Parece tuyo": "Looks like yours",
+  "Tiene el mismo nombre que tu dominio, pero no esta en Dominios autorizados. Si es tuyo, autorizalo.": "It has the same name as your domain but is not in Authorized domains. If it is yours, authorize it.",
+  "No es del banner": "Not from the banner",
+  "Peticiones con un formato que el banner nunca envia: pruebas a mano o abuso. No hace falta hacer nada.": "Requests in a format the banner never sends: manual tests or abuse. Nothing to do.",
+  "Otra web": "Another website",
+  "Otra web tiene pegado tu codigo de instalacion. No es tuyo: ignoralo, o autorizalo si en realidad lo es.": "Another website has your install code pasted in. If it is not yours, ignore it; if it actually is, authorize it.",
+  "Traductor o cache": "Translator or cache",
+  "Una copia de tu pagina servida por un traductor, una cache o un archivo. No hay nada que hacer.": "A copy of your page served by a translator, a cache or an archive. Nothing to do.",
+  "Autorizar": "Authorize",
+  "(sin origen)": "(no origin)",
+  "registros de consentimiento no se guardaron y tienen arreglo.": "consent records were not saved and can be fixed.",
+  "Hay registros rechazados, pero ninguno necesita que hagas nada.": "Some records were rejected, but none of them need action from you.",
+  "El banner se mostro y la decision se respeto en el navegador del visitante; lo que no se guardo es la prueba en Optward.": "The banner was shown and the choice was respected in the visitor's browser; what was not saved is the proof in Optward.",
+  "Rechazados en los ultimos 7 dias:": "Rejected in the last 7 days:",
+  "Desde": "From",
+  "Ultimo": "Latest",
+  "Y otros": "And",
+  "origenes con menos actividad.": "more origins with less activity.",
+  "Las pruebas desde localhost no se cuentan. Al autorizar un dominio, sus rechazos dejan de salir aqui.": "Tests from localhost are not counted. Once a domain is authorized, its rejections stop showing here.",
+  "Desde ahi se aceptaran registros de este sitio.": "Records for this site will be accepted from there.",
+  "Si es un dominio de pruebas (una preview, por ejemplo), pulsa Ignorar: deja de contar en este aviso. Las pruebas desde localhost ya no se cuentan.": "If it is a test domain (a preview, for example), press Ignore: it stops counting in this warning. Tests from localhost are no longer counted.",
   "Registros rechazados por el servidor en los ultimos 7 dias:": "Records rejected by the server in the last 7 days:",
   "Estas reglas no se aplican todavia.": "These rules do not apply yet.",
   "El servidor no sabe de que pais viene cada visitante: no hay un borde declarado (CONSENT_BORDE) que ponga esa cabecera, y una que llegue directa no es de fiar. Hasta que lo haya, todos reciben el modo estricto, que nunca incumple.": "The server does not know which country each visitor comes from: no edge is declared (CONSENT_BORDE) to set that header, and one that arrives directly cannot be trusted. Until there is one, everyone gets the strict mode, which never breaches.",
@@ -1420,6 +1465,9 @@ var DICT = {
   "Escanear el sitio": "Scan the site",
   "Escaneo encolado.": "Scan queued.",
   "Ya habia un escaneo en marcha.": "A scan was already running.",
+  "Escaneo cancelado.": "Scan cancelled.",
+  "Cancelar escaneo": "Cancel scan",
+  "No se pudo cancelar el escaneo.": "The scan could not be cancelled.",
   "No se pudo pedir el escaneo.": "Could not request the scan.",
   "Escaneo en cola.": "Scan queued.",
   "Esperando al worker.": "Waiting for the worker.",
@@ -2454,28 +2502,97 @@ function rsPunto(estado, titulo, texto, accion, pestana){
    mira nunca. Ahora el servidor los cuenta y el panel lo dice arriba.
    Los numeros van en su propia etiqueta para que cada trozo de texto sea una
    frase fija que el diccionario sepa traducir. */
+/* Registros que el servidor rechazo.
+
+   Antes era una sola caja roja con "Se estan perdiendo pruebas" para todo,
+   un total que solo sumaba los 5 grupos visibles (decia 22 donde habia 50) y
+   una frase generica al final. Ahora cada origen sale en su fila, con lo que
+   es y el boton que toca: autorizar lo que es del cliente, ignorar lo que no.
+   Lo que el visitante vivio no cambia en ningun caso: vio el banner y su
+   decision se respeto en su navegador. Lo que falta es la prueba guardada.
+
+   Los datos van a un array y los botones llevan un indice, no el origen en
+   el onclick: el origen sale de una cabecera que puede escribir cualquiera, y
+   una comilla dentro rompia el atributo. */
+var _rechGrupos = [], _rechIgn = [], _rechDominios = "";
+var TIPO_RECH = {
+  clave:   {et: "Clave antigua",  txt: "El codigo pegado en esta web lleva una clave que ya no es la de este sitio. Vuelve a copiar el codigo de instalacion y pegalo de nuevo."},
+  tuyo:    {et: "Parece tuyo",    txt: "Tiene el mismo nombre que tu dominio, pero no esta en Dominios autorizados. Si es tuyo, autorizalo."},
+  formato: {et: "No es del banner", txt: "Peticiones con un formato que el banner nunca envia: pruebas a mano o abuso. No hace falta hacer nada."},
+  ajeno:   {et: "Otra web",       txt: "Otra web tiene pegado tu codigo de instalacion. No es tuyo: ignoralo, o autorizalo si en realidad lo es."},
+  de_paso: {et: "Traductor o cache", txt: "Una copia de tu pagina servida por un traductor, una cache o un archivo. No hay nada que hacer."}
+};
 function avisoRechazos(d){
   var r = d && d.rechazos;
-  if(!r || !r.total) return "";
-  var MOT = {
-    clave:   frase("la clave publica del codigo no es la de este sitio"),
-    dominio: frase("llegan desde un dominio que no esta autorizado")
-  };
-  var lis = (r.grupos || []).map(function(g){
-    return '<li><b>'+esc(g.n)+'</b> '+
-      (g.n === 1 ? frase("rechazado") : frase("rechazados"))+': '+
-      (MOT[g.motivo] || esc(g.motivo))+
-      (g.origen ? ' <code>'+esc(g.origen)+'</code>' : '')+
-      '. '+frase("Ultimo:")+' '+fechaHtml(g.ultimo)+'</li>';
+  if(!r) return "";
+  _rechGrupos = r.grupos || [];
+  _rechIgn = r.ignorados || [];
+  _rechDominios = (d && d.domain) || "";
+  // Lo ignorado se puede volver a mostrar: sin esto, quien ignora por error
+  // un dominio real no tendria forma de enterarse de que sigue rechazando.
+  var pieIgn = _rechIgn.length
+    ? '<p class="hint" style="margin:8px 0 0">'+frase("Origenes ignorados:")+' '+
+        _rechIgn.map(function(g, i){
+          return '<code>'+esc(g.origen || "?")+'</code> <a href="#" onclick="dejarDeIgnorar('+i+');return false">'+
+            frase("dejar de ignorar")+'</a>';
+        }).join(" &middot; ")+'</p>'
+    : "";
+  if(!r.total) return pieIgn ? '<div style="margin-bottom:14px">'+pieIgn+'</div>' : "";
+  var urgente = (r.accionables || 0) > 0;
+  var filas = _rechGrupos.map(function(g, i){
+    var t = TIPO_RECH[g.tipo] || {et: g.motivo, txt: ""};
+    var bAut = (g.tipo === "tuyo" || g.tipo === "ajeno") && g.origen
+      ? '<button class="btn sm" onclick="autorizarRechazo('+i+')">'+frase("Autorizar")+'</button> ' : '';
+    var bCod = g.tipo === "clave"
+      ? '<button class="btn sm" onclick="openTab(\'instalar\')">'+frase("Ver codigo")+'</button> ' : '';
+    return '<tr>'+
+      '<td style="white-space:nowrap"><b>'+esc(g.n)+'</b></td>'+
+      '<td><code>'+esc(g.origen || frase("(sin origen)"))+'</code><br>'+
+        '<span class="sub"><b>'+frase(t.et)+'.</b> '+frase(t.txt)+'</span></td>'+
+      '<td style="white-space:nowrap">'+fechaHtml(g.ultimo)+'</td>'+
+      '<td style="white-space:nowrap">'+bAut+bCod+
+        '<button class="btn ghost sm" onclick="ignorarGrupo('+i+')">'+frase("Ignorar")+'</button></td>'+
+    '</tr>';
   }).join("");
-  var arreglo = (r.grupos || []).some(function(g){ return g.motivo === "dominio"; })
-    ? frase("Anade ese dominio en Instalar > Dominios autorizados, o vuelve a pegar el codigo de instalacion.")
-    : frase("Vuelve a pegar el codigo de instalacion de este sitio.");
-  return '<div class="esc-caja esc-muro" style="margin-bottom:14px">'+
-    '<b>'+frase("Se estan perdiendo pruebas de consentimiento.")+'</b> '+
-    frase("Registros rechazados por el servidor en los ultimos 7 dias:")+' <b>'+esc(r.total)+'</b>'+
-    '<ul style="margin:6px 0 6px 18px;padding:0">'+lis+'</ul>'+
-    arreglo+'</div>';
+  var titulo = urgente
+    ? '<b>'+r.accionables+' '+frase("registros de consentimiento no se guardaron y tienen arreglo.")+'</b> '
+    : '<b>'+frase("Hay registros rechazados, pero ninguno necesita que hagas nada.")+'</b> ';
+  return '<div class="esc-caja '+(urgente ? 'esc-muro' : 'esc-parcial')+'" style="margin-bottom:14px">'+
+    titulo+
+    frase("El banner se mostro y la decision se respeto en el navegador del visitante; lo que no se guardo es la prueba en Optward.")+' '+
+    frase("Rechazados en los ultimos 7 dias:")+' <b>'+esc(r.total)+'</b>.'+
+    '<div class="table-wrap" style="margin-top:8px"><table><thead><tr>'+
+      '<th>'+frase("Registros")+'</th><th>'+frase("Desde")+'</th><th>'+frase("Ultimo")+'</th><th></th>'+
+    '</tr></thead><tbody>'+filas+'</tbody></table></div>'+
+    (r.mas ? '<p class="hint" style="margin:6px 0 0">'+frase("Y otros")+' '+esc(r.mas)+' '+frase("origenes con menos actividad.")+'</p>' : '')+
+    '<p class="hint" style="margin:8px 0 0">'+frase("Las pruebas desde localhost no se cuentan. Al autorizar un dominio, sus rechazos dejan de salir aqui.")+'</p>'+
+    pieIgn+'</div>';
+}
+
+function _postIgnorar(motivo, origen, deshacer){
+  j("POST", "/dash/site/rechazos/ignorar",
+    {site_id: current, motivo: motivo, origen: origen, deshacer: !!deshacer}).then(function(r){
+    if(!r.ok){ alert(r.d.error || frase("No se pudo guardar.")); return; }
+    openTab(tab);
+  });
+}
+function ignorarGrupo(i){ var g = _rechGrupos[i]; if(g) _postIgnorar(g.motivo, g.origen || "", false); }
+function dejarDeIgnorar(i){ var g = _rechIgn[i]; if(g) _postIgnorar(g.motivo, g.origen || "", true); }
+// Compatibilidad con llamadas antiguas.
+function ignorarRechazo(motivo, origen, deshacer){ _postIgnorar(motivo, origen, deshacer); }
+
+function autorizarRechazo(i){
+  var g = _rechGrupos[i]; if(!g || !g.origen) return;
+  if(!confirm(frase("Autorizar")+' "'+g.origen+'"? '+
+              frase("Desde ahi se aceptaran registros de este sitio."))) return;
+  var ds = _rechDominios.split(",").map(function(x){ return x.trim(); }).filter(Boolean);
+  ds.push(g.origen);
+  j("POST", "/dash/site/domain", {site_id: current, domain: ds.join(",")}).then(function(r){
+    if(!r.ok){ alert(r.d.error || frase("No se pudo guardar.")); return; }
+    _datosSitio = _datosSitio || {};
+    _datosSitio.domain = r.d.domain;
+    openTab(tab);
+  });
 }
 
 /* Reglas por region sin un borde que diga el pais.
@@ -5829,6 +5946,16 @@ function saveCfg(){
       WIZ_PUBLICADA = r.d.version;
       marcarPublicado(cfg);
       _trasRecargar = "Guardado. Version " + r.d.version + ".";
+      // Cambio algo que va DENTRO del codigo de instalacion (modo avanzado,
+      // reglas de bloqueo, version): el codigo pegado en el sitio se queda
+      // viejo. El banner sigue funcionando, pero esa parte no se aplica hasta
+      // que se vuelva a copiar.
+      if(r.d.codigo_cambiado){
+        setTimeout(function(){
+          alert(frase("Este cambio afecta al codigo de instalacion (modo de Google, reglas de bloqueo o version).")+"\n\n"+
+                frase("Vuelve a copiar el codigo desde Instalar y pegalo en el sitio. Despues pulsa Comprobar la instalacion para confirmarlo."));
+        }, 400);
+      }
       // El backend compara una huella de categorias y textos: si cambiaron y
       // consentVersion no, lo que el visitante acepto ya no es lo que hay, pero
       // nadie volvera a verlo porque su cookie sigue valiendo. Hasta ahora esta
@@ -6311,9 +6438,15 @@ function viewInstalar(d){
           '<div id="trig-box"></div>'+
         '</div>'+
         '<div class="card">'+
-          '<h2>Comprobar</h2>'+
-          '<p class="sub">Abre el sitio de ejemplo para verificar que el banner responde con esta configuracion.</p>'+
-          '<a class="btn ghost sm" target="_blank" href="'+API+'/sitio-demo.html?site_id='+encodeURIComponent(d.site_id)+'">Abrir sitio demo</a>'+
+          '<h2>'+frase("Comprobar la instalacion")+'</h2>'+
+          '<p class="sub">'+frase("Lee la pagina publicada y la compara con esta configuracion: que el codigo sea de este sitio, que vaya antes que Google y que el modo de Google y las reglas de bloqueo coincidan.")+'</p>'+
+          '<div class="row">'+
+            '<input type="text" id="inst-url" placeholder="'+esc(((d.domain||"").split(",")[0]||"cliente.com").trim())+'" />'+
+            '<button class="btn sm" onclick="comprobarInstalacion()">'+frase("Comprobar")+'</button>'+
+          '</div>'+
+          '<div id="inst-res" class="mt"></div>'+
+          '<p class="hint">'+frase("Tambien puedes abrir el sitio de ejemplo para ver el banner con esta configuracion:")+' '+
+          '<a target="_blank" href="'+API+'/sitio-demo.html?site_id='+encodeURIComponent(d.site_id)+'">'+frase("Abrir sitio demo")+'</a></p>'+
         '</div>'+
       '</div>'+
     '</div>';
@@ -6322,6 +6455,24 @@ function viewInstalar(d){
   pintaDominios();
 }
 function copiarSnippet(){ copiarDe("snip","cmsg"); }
+
+function comprobarInstalacion(){
+  var caja = el("inst-res"); if(!caja) return;
+  var url = (el("inst-url") || {}).value || "";
+  caja.innerHTML = '<p class="sub">'+frase("Leyendo la pagina...")+'</p>';
+  j("GET", "/dash/site/instalacion?site_id="+encodeURIComponent(current)+
+           (url.trim() ? "&url="+encodeURIComponent(url.trim()) : "")).then(function(r){
+    if(!r.ok){ caja.innerHTML = '<p class="msg err">'+esc(frase(r.d.error || "No se pudo comprobar."))+'</p>'; return; }
+    var ICO = {ok: "&#10003;", aviso: "!", error: "&#10007;"};
+    var COL = {ok: "var(--ok, #2F7E6C)", aviso: "#B7791F", error: "#B42318"};
+    caja.innerHTML = '<p class="sub">'+frase("Pagina revisada:")+' <code>'+esc(r.d.url)+'</code></p>'+
+      '<ul style="list-style:none;margin:0;padding:0">'+
+      (r.d.resultados || []).map(function(x){
+        return '<li style="margin:6px 0;display:flex;gap:8px"><b style="color:'+(COL[x.estado]||"inherit")+
+               ';min-width:14px">'+(ICO[x.estado]||"")+'</b><span>'+esc(LANG === "en" && x.texto_en ? x.texto_en : x.texto)+'</span></li>';
+      }).join("")+'</ul>';
+  });
+}
 
 function copiarDe(idOrigen, idMsg){
   var t = el(idOrigen).textContent;
@@ -6355,8 +6506,25 @@ function viewRegistros(d){
       '<p class="hint">Los 25 registros mas recientes. Cada fila es la prueba de una decision concreta: '+
       'cuando, desde donde, bajo que regimen, en que pagina, y con que texto exacto delante. '+
       'Pulsa el hash del texto para verlo entero.</p>'+
+    '</div>'+
+    '<div class="card">'+
+      '<h2>'+frase("Descargar todos los registros")+'</h2>'+
+      '<p class="sub">'+frase("El historial completo en CSV, para auditar o sacar porcentajes. Deja las fechas vacias para descargarlo entero.")+'</p>'+
+      '<div class="row">'+
+        '<label class="sub">'+frase("Desde")+' <input type="date" id="csv-desde"></label> '+
+        '<label class="sub">'+frase("Hasta")+' <input type="date" id="csv-hasta"></label> '+
+        '<button class="btn sm" onclick="descargarCsv()">'+frase("Descargar CSV")+'</button>'+
+      '</div>'+
     '</div>';
   loadLogs();
+}
+function descargarCsv(){
+  var u = "/dash/site/logs.csv?site_id="+encodeURIComponent(current);
+  var de = (el("csv-desde") || {}).value, ha = (el("csv-hasta") || {}).value;
+  if(de) u += "&desde="+encodeURIComponent(de);
+  if(ha) u += "&hasta="+encodeURIComponent(ha);
+  var a = document.createElement("a"); a.href = API + u; a.download = "";
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
 }
 /* La region del registro, con de donde salio.
 
@@ -6901,6 +7069,19 @@ function pedirEscaneo(){
   });
 }
 
+function cancelarEscaneo(){
+  var b = el("btn-cancelar-escaneo"); if(b) b.disabled = true;
+  j("POST", "/dash/site/scan/cancelar", {site_id: current}).then(function(r){
+    if(!r.ok){
+      if(b) b.disabled = false;
+      msg("ck-msg", r.d.error || frase("No se pudo cancelar el escaneo."), true);
+      return;
+    }
+    msg("ck-msg", frase("Escaneo cancelado."));
+    verEscaneo(false);
+  });
+}
+
 // Convierte el informe (markdown) en HTML. Solo se cubre lo que el generador
 // usa: titulos, tablas, negrita, codigo, citas y parrafos. Un renderizador
 // completo seria una dependencia nueva para nada.
@@ -7127,7 +7308,9 @@ function verEscaneo(seguir){
     if(!ult){ caja.innerHTML = ""; }
     else {
       var texto, clase = "esc-caja";
-      if(ult.estado === "pendiente"){
+      if(ult.estado === "cancelado"){
+        texto = frase("Escaneo cancelado.") + " <span class='sub'>" + fechaHtml(ult.terminado) + "</span>";
+      } else if(ult.estado === "pendiente"){
         texto = frase("Escaneo en cola.") + " " +
           (r.d.worker ? frase("Esperando al worker.")
                       : "<b>" + frase("No hay worker escuchando: define SCANNER_KEY y arranca el escaner con --worker.") + "</b>");
@@ -7161,6 +7344,12 @@ function verEscaneo(seguir){
         texto += ' <button class="btn ghost sm" style="margin-left:8px" ' +
                  'onclick="verInforme(' + ult.id + ')">' +
                  frase("Ver el informe") + '</button>';
+      }
+      // Cancelar: sin esto, uno pedido sin worker se quedaba en cola para
+      // siempre y el boton de escanear seguia bloqueado.
+      if(vivo){
+        texto += ' <button class="btn ghost sm" id="btn-cancelar-escaneo" style="margin-left:8px" ' +
+                 'onclick="cancelarEscaneo()">' + frase("Cancelar escaneo") + '</button>';
       }
       caja.innerHTML = '<div class="' + clase + '">' + texto + '</div>';
     }
@@ -7407,10 +7596,12 @@ function avisoAlcance(){
 function avisoDeteccion(cuantas){
   var activa = window._cfgActual && window._cfgActual.cookieDiscovery === true;
   if(activa) return "";
-  return '<div class="banner-info"><b>La deteccion esta apagada.</b> '+
-    'Pon <code>"cookieDiscovery": true</code> en la configuracion para que el sitio '+
-    'empiece a reportar que cookies aparecen. '+
-    (cuantas ? 'Lo de abajo es lo que se detecto antes de apagarla.' : '')+'</div>';
+  // Las piezas pasan por frase() una a una: el <code> de en medio partia la
+  // frase y el panel en ingles mostraba "Detection is off. Pon ...".
+  return '<div class="banner-info"><b>'+frase("La deteccion esta apagada.")+'</b> '+
+    frase("Activa la deteccion con")+' <code>"cookieDiscovery": true</code> '+
+    frase("en la configuracion para que el sitio empiece a reportar que cookies aparecen.")+' '+
+    (cuantas ? frase("Lo de abajo es lo que se detecto antes de apagarla.") : '')+'</div>';
 }
 
 /* Un solo desplegable decide todo: vacio = sin decidir, "esencial" = necesaria
