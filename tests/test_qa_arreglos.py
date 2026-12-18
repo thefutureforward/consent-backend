@@ -39,28 +39,43 @@ def test_ip_sin_proxy_ignora_cabeceras(monkeypatch):
     assert backend.ip_cliente(h) == "203.0.113.9"
 
 
-def test_ip_por_cloudflare_es_la_del_visitante(con_proxy):
-    # Railway pone el par (un borde de Cloudflare) al final de X-Forwarded-For.
-    h = _handler("10.0.0.1", {"X-Forwarded-For": "9.9.9.9, 104.22.1.2",
-                              "CF-Connecting-IP": "190.152.10.20"})
-    assert backend.ip_cliente(h) == "190.152.10.20"
+@pytest.mark.parametrize("cab", [
+    # Railway pone el borde de Cloudflare en X-Real-IP y en X-Forwarded-For.
+    {"X-Real-IP": "104.22.1.2", "X-Forwarded-For": "104.22.1.2"},
+    # ...o anade un salto interno suyo al final.
+    {"X-Real-IP": "172.68.4.5", "X-Forwarded-For": "172.68.4.5, 100.64.0.7"},
+    # ...o solo X-Forwarded-For.
+    {"X-Forwarded-For": "1.2.3.4, 162.158.9.9"},
+])
+def test_ip_por_cloudflare_es_la_del_visitante(con_proxy, cab):
+    cab = dict(cab, **{"CF-Connecting-IP": "190.152.10.20"})
+    assert backend.ip_cliente(_handler("100.64.0.3", cab)) == "190.152.10.20"
 
 
-def test_ip_falseada_en_x_forwarded_for_no_cuenta(con_proxy):
-    """Antes se guardaba el PRIMER valor, que escribe el propio cliente."""
-    h = _handler("10.0.0.1", {"X-Forwarded-For": "1.2.3.4, 181.39.5.6"})
+def test_ip_directo_a_railway_usa_x_real_ip(con_proxy):
+    """Sin Cloudflare en la cadena, CF-Connecting-IP no vale y el primer valor
+    de X-Forwarded-For (que escribe el cliente) tampoco."""
+    h = _handler("100.64.0.3", {"X-Real-IP": "181.39.5.6", "X-Forwarded-For": "1.2.3.4, 181.39.5.6",
+                                "CF-Connecting-IP": "9.9.9.9"})
     assert backend.ip_cliente(h) == "181.39.5.6"
 
 
-def test_cf_connecting_ip_no_vale_si_no_viene_de_cloudflare(con_proxy):
-    h = _handler("10.0.0.1", {"X-Forwarded-For": "181.39.5.6", "CF-Connecting-IP": "1.2.3.4"})
+def test_ip_nunca_una_interna(con_proxy):
+    """Una IP interna juntaria a todos los visitantes y el limitador los
+    cortaria a la vez."""
+    h = _handler("100.64.0.3", {"X-Real-IP": "100.64.0.9", "X-Forwarded-For": "181.39.5.6, 100.64.0.9"})
     assert backend.ip_cliente(h) == "181.39.5.6"
 
 
 def test_ipv6_de_cloudflare(con_proxy):
-    h = _handler("10.0.0.1", {"X-Forwarded-For": "2606:4700:10::1",
-                              "CF-Connecting-IP": "2800:bf0:1::5"})
+    h = _handler("100.64.0.3", {"X-Real-IP": "2606:4700:10::1", "CF-Connecting-IP": "2800:bf0:1::5"})
     assert backend.ip_cliente(h) == "2800:bf0:1::5"
+
+
+def test_diagnostico_ip_solo_para_super(api, admin):
+    assert api("/dash/diagnostico-ip")[0] == 401
+    st, d, _ = api("/dash/diagnostico-ip", cookie=admin)
+    assert st == 200 and d["ip_que_se_guarda"] == "127.0.0.1"
 
 
 # --- C2. El registro solo acepta lo que manda el banner ------------------------
@@ -251,6 +266,31 @@ def test_comprobacion_detecta_reglas_desfasadas():
     assert any(x["estado"] == "error" and "doubleclick.net" in x["texto"] for x in res)
     cfg["autoBlock"].pop()
     res = backend.comprueba_instalacion(html, "site_a", cfg)
+    assert any(x["estado"] == "ok" and "regla" in x["texto"] for x in res)
+
+
+def test_comprobacion_avisa_de_etiquetas_escritas_con_regla():
+    hs = '<script id="hs-script-loader" async defer src="//js.hs-scripts.com/1.js"></script>'
+    neutra = '<script type="text/plain" data-consent-src="https://js.hs-scripts.com/2.js"></script>'
+    noscript = '<noscript><img src="https://px.ads.linkedin.com/x.gif"></noscript>'
+    html = HTML % ("site_a", "", "", hs + neutra + noscript)
+    cfg = {"autoBlock": [{"match": "js.hs-scripts.com", "category": "marketing"},
+                         {"match": "ads.linkedin.com", "category": "marketing"}]}
+    res = backend.comprueba_instalacion(html, "site_a", cfg)
+    avisos = [x["texto"] for x in res if "escritas en el HTML" in x["texto"]]
+    assert len(avisos) == 1 and "js.hs-scripts.com (marketing)" in avisos[0]
+    assert "linkedin" not in avisos[0]                        # dentro de <noscript> no se pide
+    res = backend.comprueba_instalacion(HTML % ("site_a", "", "", neutra), "site_a", cfg)
+    assert not [x for x in res if "escritas en el HTML" in x["texto"]]
+
+
+def test_comprobacion_lee_reglas_aunque_haya_otra_clave_detras():
+    """El codigo antiguo de edgnyc.com lleva consentMode despues de autoBlock."""
+    reglas = ',autoBlock:[{"match":"googletagmanager.com","category":"analitica"}],consentMode:{"enabled":false}'
+    html = HTML % ("site_a", reglas, "", "")
+    cfg = {"autoBlock": [{"match": "googletagmanager.com", "category": "analitica"}]}
+    res = backend.comprueba_instalacion(html, "site_a", cfg)
+    assert not [x for x in res if x["estado"] == "error"]
     assert any(x["estado"] == "ok" and "regla" in x["texto"] for x in res)
 
 
