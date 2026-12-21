@@ -243,7 +243,16 @@
   .pub-estado.sucio .pt2{background:#E8B931}
   .topbar .btn.sm{padding:7px 12px;font-size:12.5px}
   .topbar .btn.ghost{background:transparent;color:#F7F6F2;border-color:rgba(255,255,255,.3)}
-  .topbar .btn.ghost:hover{border-color:rgba(255,255,255,.6)}
+  /* Fondo y color propios tambien al pasar, pulsar o enfocar: sin esto ganaba
+     la regla general .btn.ghost:hover (fondo claro) con el texto claro de la
+     barra, y el boton se quedaba en blanco tras hacer clic en el. */
+  .topbar .btn.ghost:hover,.topbar .btn.ghost:focus,.topbar .btn.ghost:active{
+    background:rgba(255,255,255,.08);color:#F7F6F2;border-color:rgba(255,255,255,.6)}
+  /* Los hijos de la rejilla no pueden ensancharla: por defecto un item de
+     grid mide como minimo su contenido, y una tabla ancha (Registros, Cookies
+     detectadas) estiraba toda la columna. En movil eso empujaba el menu y el
+     panel entero varios cientos de pixeles fuera de la pantalla. */
+  .marco>*{min-width:0}
   @media (max-width:900px){
     .marco{grid-template-columns:1fr}
     .nav{position:static;min-height:0;border-right:0;border-bottom:1px solid var(--line);
@@ -589,6 +598,12 @@
   .ab-row select{flex:0 0 150px;padding:7px 9px;font-size:12.5px;
     border:1px solid var(--line);border-radius:7px}
   .ab-row.ab-mala select{border-color:var(--warn);background:#fffdf7}
+  /* En movil la fila parte en varias lineas en vez de salirse de la pantalla
+     (en Regiones el selector media casi 600px). */
+  @media (max-width:600px){
+    .ab-row{flex-wrap:wrap}
+    .ab-row input[type=text],.ab-row select{flex:1 1 100%;min-width:0;max-width:100%}
+  }
   .pat-ok{font-size:10.5px;color:#1e6b36;background:#eef7f1;border-radius:20px;
           padding:3px 9px;white-space:nowrap}
   .pat-no{font-size:10.5px;color:var(--muted);background:#f2f1ee;border-radius:20px;
@@ -681,6 +696,7 @@
 <script>
 var API = location.origin;
 var current = null, tab = "resumen", sites = [], menuOpen = false;
+var _pedidoTab = 0;   // ver openTab: descarta respuestas de un sitio o pestana anteriores
 
 /* ---------------- utilidades ---------------- */
 function j(method, path, body){
@@ -1196,6 +1212,22 @@ var DICT = {
   "Ignorar": "Ignore",
   "dejar de ignorar": "stop ignoring",
   "Origenes ignorados:": "Ignored origins:",
+  "Cambios detectados desde el escaneo anterior": "Changes detected since the previous scan",
+  "Consent Mode avanzado con la etiqueta de Google bloqueada": "Advanced Consent Mode with the Google tag blocked",
+  ": las dos cosas se contradicen. El modo avanzado existe para que la etiqueta corra siempre y mande se\u00f1ales sin cookies de quien no consiente; bloqueandola no manda ninguna, asi que pagas la complejidad del avanzado y te comportas como el basico. Ademas, a quien acepta se le empieza a medir tarde, cuando ya ha decidido, asi que su primera pagina se pierde.": ": the two contradict each other. Advanced mode exists so the tag always runs and sends cookieless signals for people who do not consent; blocking it sends none, so you pay for the complexity of advanced mode and behave like basic. Also, people who accept start being measured late, once they have decided, so their first page is lost.",
+  "Elige una:": "Pick one:",
+  "Marcarla": "Mark it",
+  "saca googletagmanager del bloqueo y deja que Consent Mode haga su trabajo (los dominios de publicidad, doubleclick y googlesyndication, pueden seguir bloqueados), o pon el modo en basico, que es donde bloquear es justo lo que toca.": "remove googletagmanager from blocking and let Consent Mode do its job (the advertising domains, doubleclick and googlesyndication, can stay blocked), or set the mode to basic, where blocking is exactly right.",
+  "Tiene senales de publicidad. Si esos anuncios se eligen con datos que salen a un tercero, para la CPRA es una cesion y hay que marcarlo: es lo que decide que apaga el enlace de exclusion y la senal GPC.": "It has advertising signals. If those ads are chosen with data that goes to a third party, under the CPRA that is sharing and it must be marked: that is what decides what the opt-out link and the GPC signal turn off.",
+  "Elige en que dominio quieres ver la apariencia. Solo la veras tu, en este navegador.": "Choose the domain where you want to see the appearance. Only you will see it, in this browser.",
+  "Pagina (opcional)": "Page (optional)",
+  "Google Tag Manager se carga antes que el bloque de consentimiento": "Google Tag Manager loads before the consent block",
+  "Para cuando corre nuestro bloque, GTM ya ha evaluado sus disparadores: el consent default llega tarde y lo que tuviera que salir ya salio. El banner se ve bien y los datos se fueron igual. Mueve el codigo de Instalar por encima de la etiqueta de GTM, lo primero del <head>.": "By the time our block runs, GTM has already evaluated its triggers: the consent default arrives late and whatever was going to fire has already fired. The banner looks fine but the data was sent anyway. Move the code from Install above the GTM tag, at the very top of the <head>.",
+  "Visto en": "Seen on",
+  "visita(s)": "visit(s)",
+  "desde": "since",
+  "ultima vez": "last seen",
+  "El editor muestra otro sitio. Recarga la pagina antes de publicar.": "The editor is showing another site. Reload the page before publishing.",
   "Ese dominio no es publico.": "That domain is not public.",
   "Falta la URL.": "The URL is missing.",
   "Solo http o https.": "Only http or https.",
@@ -2271,6 +2303,11 @@ function aplicarEstatico(){
   el("topbar").innerHTML = _estaticoES.top;
   pintarSelectorIdioma();
   if(window._usuario && el("who")) el("who").textContent = window._usuario;
+  // La barra se rehace desde el HTML original, y ahi "Probar en mi sitio"
+  // nace oculto: sin esto, cambiar de idioma se lo quitaba a un admin.
+  if(typeof esAdmin !== "undefined" && esAdmin){ var bp = el("btn-probar"); if(bp) bp.classList.remove("hide"); }
+  // El barrido de traduccion cambia textos, no atributos.
+  var cb = el("campana"); if(cb) cb.title = frase("Cambios detectados desde el escaneo anterior");
   if(typeof sites !== "undefined" && sites && sites.length) renderPicker();
 }
 
@@ -2356,6 +2393,9 @@ function boot(){
     if(esAdmin){ var bp = el("btn-probar"); if(bp) bp.classList.remove("hide"); }
     el("who").textContent = r.d.username;
     sites = r.d.sites || [];
+    // Al recargar se vuelve al ultimo sitio que se estaba mirando, no al
+    // primero de la lista.
+    if(!current){ try { current = localStorage.getItem("ow_sitio"); } catch(e) {} }
     var existe = sites.filter(function(s){ return s.site_id===current; }).length;
     if(!current || !existe){ current = sites.length ? sites[0].site_id : null; }
     renderPicker();
@@ -2405,7 +2445,16 @@ function toggleMenu(e){
 }
 document.addEventListener("click", function(){ if(menuOpen){ menuOpen=false; renderPicker(); } });
 function pickSite(id){
+  // Cambiar de sitio con cambios sin publicar los tiraba sin preguntar, igual
+  // que pasaba al cambiar de pestana antes de que se pidiera confirmacion.
+  if(id !== current && (tab === "config" || tab === "textos" || tab === "cookies") && haycambios()){
+    if(!confirm(frase("Tienes cambios sin publicar. Si sales se perderan. Continuar?"))){
+      menuOpen = false; renderPicker(); return;
+    }
+  }
+  if(id !== current) _ultimoPublicado = null;   // el borrador era del otro sitio
   current = id; menuOpen = false;
+  try { localStorage.setItem("ow_sitio", id); } catch(e) {}
   window._ckDetectadas = undefined;   // son de otro sitio: hay que volver a pedirlas
   renderPicker(); openTab(tab); cargarAvisos();
 }
@@ -2463,7 +2512,13 @@ function openTab(id){
     el("tabbody").innerHTML = '<div class="card"><div class="empty">Crea un sitio para empezar.</div></div>';
     return;
   }
+  // Cada apertura lleva su numero. Si mientras llega la respuesta se ha
+  // cambiado de sitio o de pestana, esa respuesta ya no vale y se tira: antes
+  // una respuesta lenta del sitio anterior podia pintarse ENCIMA del sitio
+  // nuevo, y al publicar se guardaba la config de uno en el otro.
+  var pedido = ++_pedidoTab, sitioPedido = current, tabPedida = id;
   j("GET","/dash/site/get?site_id="+encodeURIComponent(current)).then(function(r){
+    if(pedido !== _pedidoTab || sitioPedido !== current || tabPedida !== tab) return;
     if(!r.ok){
       el("tabbody").innerHTML = '<div class="card"><div class="empty">No se pudo cargar el sitio.</div></div>';
       return;
@@ -3488,7 +3543,8 @@ function wPaso1(o,m){
     '<div class="wz-sunken">'+
       '<label class="wz-lab">Detectar desde tu sitio</label>'+
       '<div class="row"><input class="wz-in" id="wz-url" placeholder="tusitio.com" '+
-        'value="'+esc((_datosSitio||{}).domain || "")+'" onkeydown="if(event.key===\'Enter\')wDetectar()">'+
+        // Solo el primer dominio: la lista entera ("a.com,b.app") no es una URL.
+        'value="'+esc(String((_datosSitio||{}).domain || "").split(",")[0].trim())+'" onkeydown="if(event.key===\'Enter\')wDetectar()">'+
       '<button class="btn dark" id="wz-det" onclick="wDetectar()">Detectar</button></div>'+
       '<span class="wz-help" id="wz-det-msg">'+ (WIZ_DET_MSG ? esc(WIZ_DET_MSG) :
         'Leemos la portada y sus hojas de estilo para sacar tipografia, color, fondo y '+
@@ -4138,10 +4194,51 @@ function temaBorrar(){
    pedida y la bloquearia. */
 function temaProbar(){
   var d = _datosSitio || {};
-  var dom = d.domain || "";
-  if(!dom){ alert(frase("Este sitio no tiene dominio configurado.")); return; }
+  // "domain" es la lista de dominios autorizados separados por comas. Antes se
+  // usaba tal cual y con dos dominios salia una URL rota
+  // ("https://a.com,b.vercel.app/?..."). Con uno se abre directo; con varios,
+  // se elige.
+  var doms = String(d.domain || "").split(",").map(function(x){ return x.trim(); })
+    .filter(function(x){ return x && x.charAt(0) !== "*"; });
+  if(!doms.length){ alert(frase("Este sitio no tiene dominio configurado.")); return; }
+  if(doms.length === 1){ temaAbrir(doms[0], ""); return; }
+  var caja = el("probar-modal");
+  if(!caja){
+    caja = document.createElement("div");
+    caja.id = "probar-modal"; caja.className = "inf-modal";
+    document.body.appendChild(caja);
+  }
+  window._probarDoms = doms;
+  caja.innerHTML =
+    '<div class="inf-fondo" onclick="cerrarProbar()"></div>' +
+    '<div class="inf-caja" style="max-width:520px"><div class="inf-top"><b>' + frase("Probar en mi sitio") +
+      '</b><span><button class="btn ghost sm" onclick="cerrarProbar()">' + frase("Cerrar") + '</button></span></div>' +
+    '<div class="inf-cuerpo">' +
+      '<p class="sub">' + frase("Elige en que dominio quieres ver la apariencia. Solo la veras tu, en este navegador.") + '</p>' +
+      '<label class="sub">' + frase("Pagina (opcional)") +
+        ' <input type="text" id="probar-ruta" placeholder="/precios" style="width:100%;margin:4px 0 12px"></label>' +
+      doms.map(function(x, i){
+        return '<button class="btn ghost sm" style="display:block;width:100%;text-align:left;margin:0 0 8px" ' +
+               'onclick="temaAbrirDe(' + i + ')">' + esc(x) + '</button>';
+      }).join('') +
+    '</div></div>';
+  caja.style.display = "flex";
+}
+function cerrarProbar(){ var c = el("probar-modal"); if(c) c.style.display = "none"; }
+function temaAbrirDe(i){
+  var dom = (window._probarDoms || [])[i]; if(!dom) return;
+  var ruta = ((el("probar-ruta") || {}).value || "").trim();
+  cerrarProbar();
+  temaAbrir(dom, ruta);
+}
+function temaAbrir(dom, ruta){
   if(!/^https?:/.test(dom)) dom = "https://" + dom;
+  dom = dom.replace(/\/+$/, "");
+  if(ruta && ruta.charAt(0) !== "/") ruta = "/" + ruta;
+  var base = dom + (ruta || "/");
   var tema = TEMA_EDIT || (temaBase()||{}).theme || "";
+  // La ventana se abre en el mismo clic (aqui o en el boton del dominio):
+  // si se abriera al volver el token, el navegador la bloquearia.
   var w = window.open("", "_blank");
   j("GET", "/dash/site/preview-token?site_id=" + encodeURIComponent(current)).then(function(r){
     if(!r.ok || !r.d.token){
@@ -4149,7 +4246,7 @@ function temaProbar(){
       alert(frase("No se pudo crear el enlace de vista previa."));
       return;
     }
-    var url = dom + (dom.indexOf("?") >= 0 ? "&" : "?") +
+    var url = base + (base.indexOf("?") >= 0 ? "&" : "?") +
               "consentTheme=" + encodeURIComponent(tema) +
               "&consentPreview=" + encodeURIComponent(r.d.token);
     if(w) w.location = url; else window.open(url, "_blank");
@@ -5430,7 +5527,8 @@ function validarCfg(){
     obj = JSON.parse(crudo);
     res.push({s:"pass", t:"<b>JSON valido.</b>"});
   }catch(e){
-    res.push({s:"fail", t:"<b>JSON invalido.</b> "+esc(e.message)});
+    res.push({s:"fail", t:"<b>JSON invalido.</b> "+esc(e.message),
+      en: "<b>Invalid JSON.</b> "+esc(e.message)});
     fatal = true;
   }
   if(obj){
@@ -5453,14 +5551,16 @@ function validarCfg(){
         if(obj[k] !== undefined && obj[k] !== null){
           res.push({s:"fail", t:"<b>"+esc(k)+" tiene que ser una lista</b>, y esta escrito "+
             "como "+esc(typeof obj[k])+". Tal cual, al aceptar no se desbloquea ningun "+
-            "script en el sitio del cliente."});
+            "script en el sitio del cliente.",
+      en: "<b>"+esc(k)+" must be a list</b>, and it is written as "+esc(typeof obj[k])+". As it is, accepting does not unblock any script on the client site."});
         }
         obj[k] = [];
       }
     });
     var cats = obj.categories.map(function(c){ return c.id; });
     if(!cats.length){
-      res.push({s:"fail", t:"No hay <b>categories</b> definidas."}); fatal = true;
+      res.push({s:"fail", t:"No hay <b>categories</b> definidas.",
+      en: "No <b>categories</b> are defined."}); fatal = true;
     } else {
       res.push({s:"pass", t:"Categorias: <b>"+cats.map(esc).join(", ")+"</b>"});
     }
@@ -5474,7 +5574,8 @@ function validarCfg(){
         huerfanas.push("autoBlock \u2192 "+r.category);
     });
     if(huerfanas.length){
-      res.push({s:"fail", t:"Categorias inexistentes: <b>"+huerfanas.map(esc).join(", ")+"</b>"});
+      res.push({s:"fail", t:"Categorias inexistentes: <b>"+huerfanas.map(esc).join(", ")+"</b>",
+      en: "Categories that do not exist: <b>"+huerfanas.map(esc).join(", ")+"</b>"});
       fatal = true;
     } else if(cats.length){
       res.push({s:"pass", t:"Todas las categorias referenciadas existen."});
@@ -5502,7 +5603,8 @@ function validarCfg(){
       catch(e){
         res.push({s:"fail", t:"<b>No se pudo comprobar "+esc(par[0])+"</b>: "+
           esc(e.message)+". Hay algo en el JSON que esa comprobacion no esperaba, "+
-          "asi que da por no revisada esa parte."});
+          "asi que da por no revisada esa parte.",
+      en: "<b>Could not check "+esc(par[0])+"</b>: "+esc(e.message)+". Something in the JSON was not what that check expected, so treat that part as unchecked."});
       }
     });
   }
@@ -5512,7 +5614,9 @@ function validarCfg(){
   if(caja){
     var soloFallos = res.filter(function(c){ return c.s === "fail"; });
     caja.innerHTML = soloFallos.map(function(c){
-      return '<div class="check fail"><span class="ic">!</span><span>'+c.t+'</span></div>';
+      // Cada aviso trae su version en ingles (en): los que llevan datos dentro
+      // no se pueden traducir por diccionario, y salian en espanol.
+      return '<div class="check fail"><span class="ic">!</span><span>'+(LANG === "en" && c.en ? c.en : c.t)+'</span></div>';
     }).join('');
     caja.classList.toggle("hide", !soloFallos.length);
   }
@@ -5593,7 +5697,8 @@ function avisosSenales(o, res){
     res.push({s:"fail", t:"<b>Categoria sin senales de Google</b>: "+
       mudas.map(esc).join(", ")+
       ". El visitante puede encenderla y a Google no le llegara nada. Ponle sus senales "+
-      "en Categorias, o deja la categoria sin interruptor si no mide nada de Google."});
+      "en Categorias, o deja la categoria sin interruptor si no mide nada de Google.",
+      en: "<b>Category without Google signals</b>: "+mudas.map(esc).join(", ")+". The visitor can turn it on and Google will receive nothing. Give it its signals in Categories, or leave the category without a switch if it measures nothing from Google."});
   }
   // Una categoria bloqueada con senales de publicidad se concede SIEMPRE, no se
   // puede rechazar y GPC no la apaga. Si eso es a proposito hay que saberlo.
@@ -5608,7 +5713,8 @@ function avisosSenales(o, res){
     if(tiene.length){
       res.push({s:"fail", t:"<b>"+esc(c.id)+" esta bloqueada y concede publicidad</b> ("+
         tiene.map(esc).join(", ")+"). Una categoria bloqueada no se puede rechazar, no se "+
-        "borra y la senal GPC no la apaga. Para publicidad eso no se sostiene."});
+        "borra y la senal GPC no la apaga. Para publicidad eso no se sostiene.",
+      en: "<b>"+esc(c.id)+" is locked and grants advertising</b> ("+tiene.map(esc).join(", ")+"). A locked category cannot be rejected, is not deleted and the GPC signal does not turn it off. That does not hold up for advertising."});
     }
   });
 }
@@ -5666,7 +5772,8 @@ function avisosEtiquetas(o, res){
     pillados.map(esc).join(", ")+". Comprueba que es verdad antes de dejarlo: "+
     "Google Analytics guarda un identificador en una cookie de dos anos, asi que "+
     "para esa categoria no lo es. Prometerlo en el banner no es un texto de "+
-    "diseno, es una declaracion sobre el tratamiento."});
+    "diseno, es una declaracion sobre el tratamiento.",
+      en: "<b>A label promises anonymity</b>: "+pillados.map(esc).join(", ")+". Check that it is true before keeping it: Google Analytics stores an identifier in a two-year cookie, so for that category it is not. Promising it in the banner is not design copy, it is a statement about the processing."});
 }
 
 /* Venta o cesion y el enlace de exclusion (CPRA).
@@ -5687,7 +5794,8 @@ function avisosVenta(o, res){
   if(presas.length){
     res.push({s:"fail", t:"<b>Categoria bloqueada marcada como venta o cesion</b>: "+
       presas.map(esc).join(", ")+". El visitante no puede apagarla, asi que no puede "+
-      "ejercer la exclusion que la CPRA le da. O se desbloquea, o no vende."});
+      "ejercer la exclusion que la CPRA le da. O se desbloquea, o no vende.",
+      en: "<b>Locked category marked as sale or sharing</b>: "+presas.map(esc).join(", ")+". The visitor cannot turn it off, so they cannot exercise the opt-out the CPRA gives them. Either unlock it, or it does not sell."});
   }
 
   // 2. El enlace encendido sin nada marcado no apaga nada: el visitante pulsa,
@@ -5695,14 +5803,16 @@ function avisosVenta(o, res){
   if(activo && !venden.length){
     res.push({s:"fail", t:"<b>El enlace de exclusion no apaga nada</b>: esta encendido "+
       "pero ninguna categoria esta marcada como venta o cesion. Marcalas en Categorias, "+
-      "o apaga el enlace."});
+      "o apaga el enlace.",
+      en: "<b>The opt-out link turns nothing off</b>: it is on but no category is marked as sale or sharing. Mark them in Categories, or turn the link off."});
   }
 
   // 3. Lo contrario: hay venta marcada y no hay por donde excluirse.
   if(!activo && venden.length){
     res.push({s:"fail", t:"<b>Hay venta o cesion y no hay enlace de exclusion</b>: "+
       venden.map(function(c){ return esc(c.id); }).join(", ")+". La CPRA exige un "+
-      "enlace visible en la portada. Enciendelo con <code>optOut.enabled</code>."});
+      "enlace visible en la portada. Enciendelo con <code>optOut.enabled</code>.",
+      en: "<b>There is sale or sharing and no opt-out link</b>: "+venden.map(function(c){ return esc(c.id); }).join(", ")+". The CPRA requires a visible link on the home page. Turn it on with <code>optOut.enabled</code>."});
   }
 
   // 3b. gpc.categories es una lista explicita de lo que la senal apaga, y
@@ -5718,7 +5828,8 @@ function avisosVenta(o, res){
         fuera.map(esc).join(", ")+" esta marcada como venta o cesion pero no esta en "+
         "<code>gpc.categories</code>, que es la lista explicita de lo que la senal apaga "+
         "y manda sobre la marca. Anadela a esa lista, o borra la lista entera para que "+
-        "se use la marca."});
+        "se use la marca.",
+      en: "<b>The GPC signal does not turn off what is sold</b>: "+fuera.map(esc).join(", ")+" is marked as sale or sharing but is not in <code>gpc.categories</code>, the explicit list of what the signal turns off, which overrides the mark. Add it to that list, or delete the whole list so the mark is used."});
     }
   }
 
@@ -5735,7 +5846,8 @@ function avisosVenta(o, res){
       "<code>cppa.ca.gov</code>, sirvelo desde tu dominio y pon su URL en "+
       "<code>optOut.icon</code>. Si prefieres no usarlo, cambia a "+
       "<code>optOut.style: \"dual\"</code>, que son los dos enlaces de siempre y ahi "+
-      "no es obligatorio."});
+      "no es obligatorio.",
+      en: "<b>The official opt-out icon is missing</b>. The single &quot;Your Privacy Choices&quot; link requires it next to the title. Download it from <code>cppa.ca.gov</code>, serve it from your domain and put its URL in <code>optOut.icon</code>. If you would rather not use it, switch to <code>optOut.style: \"dual\"</code>, the usual two links, where it is not required."});
   }
 
   // 5. El titulo es texto de ley, no texto de diseno, y lo es en TODOS los
@@ -5773,11 +5885,13 @@ function avisosRegiones(o, res){
   if(def !== undefined && MODOS.indexOf(def) === -1){
     res.push({s:"fail", t:"<b>regions.default no es un modo valido</b>: pusiste "+
       "&quot;"+esc(String(def))+"&quot;. Solo valen <code>optin</code> y "+
-      "<code>optout</code>."});
+      "<code>optout</code>.",
+      en: "<b>regions.default is not a valid mode</b>: you wrote &quot;"+esc(String(def))+"&quot;. Only <code>optin</code> and <code>optout</code> are valid."});
   }
   var reglas = Array.isArray(r.rules) ? r.rules : [];
   if(r.rules !== undefined && !Array.isArray(r.rules)){
-    res.push({s:"fail", t:"<b>regions.rules tiene que ser una lista</b>."});
+    res.push({s:"fail", t:"<b>regions.rules tiene que ser una lista</b>.",
+      en: "<b>regions.rules must be a list</b>."});
     return;
   }
   var vistos = {}, malas = [], repes = [];
@@ -5790,12 +5904,14 @@ function avisosRegiones(o, res){
   if(malas.length){
     res.push({s:"fail", t:"<b>Reglas de region incompletas</b>: "+malas.map(esc).join(", ")+
       ". Cada una necesita <code>match</code> (como <code>EU</code>, <code>US</code> o "+
-      "<code>US-CA</code>) y <code>mode</code> (<code>optin</code> u <code>optout</code>)."});
+      "<code>US-CA</code>) y <code>mode</code> (<code>optin</code> u <code>optout</code>).",
+      en: "<b>Incomplete region rules</b>: "+malas.map(esc).join(", ")+". Each one needs <code>match</code> (such as <code>EU</code>, <code>US</code> or <code>US-CA</code>) and <code>mode</code> (<code>optin</code> or <code>optout</code>)."});
   }
   if(repes.length){
     res.push({s:"fail", t:"<b>Reglas de region repetidas</b>: "+repes.map(esc).join(", ")+
       ". Manda la primera y las demas no se miran nunca; borra las que sobran para que "+
-      "no parezca que hacen algo."});
+      "no parezca que hacen algo.",
+      en: "<b>Repeated region rules</b>: "+repes.map(esc).join(", ")+". The first one wins and the others are never read; delete the extra ones so they do not look like they do something."});
   }
   // El caso que de verdad se le escapa a la gente: opt-out para el EEE.
   var euOptOut = reglas.some(function(x){
@@ -5806,7 +5922,8 @@ function avisosRegiones(o, res){
       (euOptOut ? " por una regla explicita." : " porque el valor por defecto es opt-out "+
        "y no hay regla para <code>EU</code>.")+
       " Alli el consentimiento tiene que ser previo y explicito: anade una regla "+
-      "<code>{\"match\": \"EU\", \"mode\": \"optin\"}</code>."});
+      "<code>{\"match\": \"EU\", \"mode\": \"optin\"}</code>.",
+      en: "<b>The EEA would be opt-out</b>"+(euOptOut ? " because of an explicit rule." : " because the default is opt-out and there is no rule for <code>EU</code>.")+" There consent has to be prior and explicit: add a rule <code>{\"match\": \"EU\", \"mode\": \"optin\"}</code>."});
   }
 }
 
@@ -5839,7 +5956,8 @@ function avisosConsentMode(o, res){
       "<b>basico</b> y ni <code>googletagmanager.com</code> ni "+
       "<code>google-analytics.com</code> estan en Bloqueo de scripts. En basico no se emite "+
       "ningun estado por defecto, asi que las etiquetas arrancan como si tuvieran permiso. "+
-      "Elige una de las dos: bloquearlas, o pasar Consent Mode a <b>avanzado</b>."});
+      "Elige una de las dos: bloquearlas, o pasar Consent Mode a <b>avanzado</b>.",
+      en: "<b>Google measures without consent</b>: Consent Mode is <b>basic</b> and neither <code>googletagmanager.com</code> nor <code>google-analytics.com</code> is in Script blocking. Basic mode sends no default state, so the tags start as if they had permission. Pick one: block them, or switch Consent Mode to <b>advanced</b>."});
     return;
   }
   // Las dos a la vez se contradicen. OJO CON EL TEXTO: la version anterior
@@ -5859,7 +5977,8 @@ function avisosConsentMode(o, res){
       "<b>Elige una:</b> saca googletagmanager del bloqueo y deja que Consent Mode "+
       "haga su trabajo (los dominios de publicidad, doubleclick y googlesyndication, "+
       "pueden seguir bloqueados), o pon el modo en basico, que es donde bloquear "+
-      "es justo lo que toca."});
+      "es justo lo que toca.",
+      en: "<b>Advanced Consent Mode with the Google tag blocked</b>: the two contradict each other. Advanced mode exists so the tag always runs and sends cookieless signals for people who do not consent; blocking it sends none, so you pay for the complexity of advanced mode and behave like basic. Also, people who accept start being measured late, once they have decided, so their first page is lost. <b>Pick one:</b> remove googletagmanager from blocking and let Consent Mode do its job (the advertising domains, doubleclick and googlesyndication, can stay blocked), or set the mode to basic, where blocking is exactly right."});
   }
 }
 
@@ -5939,6 +6058,11 @@ function saveCfg(){
   if(!validarCfg()){ msg("smsg","Corrige los errores antes de guardar.",true); return; }
   var cfg = temaBase();
   if(!cfg){ msg("smsg","JSON invalido.",true); return; }
+  // Ultima red: el editor tiene que ser del sitio que se va a guardar.
+  if(_datosSitio && _datosSitio.site_id && _datosSitio.site_id !== current){
+    msg("smsg", frase("El editor muestra otro sitio. Recarga la pagina antes de publicar."), true);
+    return;
+  }
   j("POST","/dash/site/save",{site_id:current,config:cfg}).then(function(r){
     if(r.ok){
       // openTab repinta la pestana entera, asi que el mensaje se escribe
@@ -7184,24 +7308,26 @@ function verAvisos(){
     // los datos se estan yendo". Y no los puede ver el escaner, porque la
     // config del panel es correcta; esta mal el orden del HTML del cliente.
     var inst = r.d.instalacion || [];
+    // Los textos pasan por frase() como el resto del panel: antes salian en
+    // espanol tambien con el panel en ingles.
     var TITULOS_INST = {
       gtm_antes: ["Google Tag Manager se carga antes que el bloque de consentimiento",
-        "Para cuando corre nuestro bloque, GTM ya ha evaluado sus disparadores: el "+
-        "consent default llega tarde y lo que tuviera que salir ya salio. El banner "+
-        "se ve bien y los datos se fueron igual. Mueve el codigo de Instalar por "+
-        "encima de la etiqueta de GTM, lo primero del &lt;head&gt;."]
+        "Para cuando corre nuestro bloque, GTM ya ha evaluado sus disparadores: el consent default llega tarde y lo que tuviera que salir ya salio. El banner se ve bien y los datos se fueron igual. Mueve el codigo de Instalar por encima de la etiqueta de GTM, lo primero del <head>."]
     };
     for(var k = 0; k < inst.length; k++){
       var x = inst[k];
       var tit = TITULOS_INST[x.tipo] || [x.tipo, ""];
+      var donde = (x.host ? x.host : "") + (x.pagina || "");
       cuerpo += '<div class="av-fila alta' + (x.visto ? ' visto' : '') + '">' +
-        '<div class="av-t">' + esc(tit[0]) + '</div>' +
-        '<div class="av-d">' + tit[1] +
+        '<div class="av-t">' + esc(frase(tit[0])) + '</div>' +
+        '<div class="av-d">' + esc(frase(tit[1])) +
           (x.detalle ? ' <br><code>' + esc(x.detalle) + '</code>' : '') +
-          (x.pagina ? ' <br>Visto en <code>' + esc(x.pagina) + '</code>' : '') +
+          (donde ? ' <br>' + frase("Visto en") + ' <code>' + esc(donde) + '</code>' : '') +
         '</div>' +
-        '<div class="av-c">' + esc(String(x.veces||0)) + ' visita(s) &middot; desde ' +
-          fechaHtml(x.primera_vez) + '</div></div>';
+        '<div class="av-c">' + esc(String(x.veces||0)) + ' ' + frase("visita(s)") + ' &middot; ' +
+          frase("desde") + ' ' + fechaHtml(x.primera_vez) +
+          (x.ultima_vez ? ' &middot; ' + frase("ultima vez") + ' ' + fechaHtml(x.ultima_vez) : '') +
+        '</div></div>';
     }
     var caja = el("av-modal");
     if(!caja){
