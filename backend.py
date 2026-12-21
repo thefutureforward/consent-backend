@@ -725,6 +725,13 @@ def nombre_de_dominio(host):
     return partes[-2]
 
 
+def _columna_host_avisos(c):
+    """La columna host llego despues que la tabla: se anade si falta."""
+    cols = [r[1] for r in c.execute("PRAGMA table_info(avisos_instalacion)")]
+    if cols and "host" not in cols:
+        c.execute("ALTER TABLE avisos_instalacion ADD COLUMN host TEXT")
+
+
 def tipo_de_rechazo(motivo, origen, dominios):
     """Que es cada grupo de rechazos, para que el panel diga que hacer:
     tuyo        -> parece del cliente (mismo nombre, otra extension o
@@ -3215,13 +3222,17 @@ class H(BaseHTTPRequestHandler):
             site_id TEXT, tipo TEXT, detalle TEXT, pagina TEXT,
             primera_vez TEXT, ultima_vez TEXT, veces INTEGER DEFAULT 0,
             visto INTEGER DEFAULT 0, PRIMARY KEY(site_id, tipo))""")
+        # En que web se vio: un sitio puede tener varios dominios (el real, una
+        # vista previa de Vercel...) y el aviso no decia cual tenia el fallo.
+        _columna_host_avisos(c)
+        host = host_de(self.headers.get("Origin") or self.headers.get("Referer")) or ""
         t = now()
         c.execute("INSERT OR IGNORE INTO avisos_instalacion"
                   "(site_id,tipo,detalle,pagina,primera_vez,ultima_vez,veces,visto)"
                   " VALUES(?,?,?,?,?,?,0,0)", (site_id, tipo, detalle, pagina, t, t))
         c.execute("UPDATE avisos_instalacion SET ultima_vez=?, veces=veces+1, "
-                  "detalle=?, pagina=? WHERE site_id=? AND tipo=?",
-                  (t, detalle, pagina, site_id, tipo))
+                  "detalle=?, pagina=?, host=? WHERE site_id=? AND tipo=?",
+                  (t, detalle, pagina, host[:200], site_id, tipo))
         c.commit(); c.close()
         self._send(200, {"ok": True})
 
@@ -3533,8 +3544,9 @@ class H(BaseHTTPRequestHandler):
             site_id TEXT, tipo TEXT, detalle TEXT, pagina TEXT,
             primera_vez TEXT, ultima_vez TEXT, veces INTEGER DEFAULT 0,
             visto INTEGER DEFAULT 0, PRIMARY KEY(site_id, tipo))""")
+        _columna_host_avisos(c)
         inst = [dict(r) for r in c.execute(
-            "SELECT tipo,detalle,pagina,primera_vez,ultima_vez,veces,visto "
+            "SELECT tipo,detalle,pagina,host,primera_vez,ultima_vez,veces,visto "
             "FROM avisos_instalacion WHERE site_id=?", (site_id,))]
         sin_ver += len([x for x in inst if not x["visto"]])
         v = c.execute("SELECT * FROM vigilancia WHERE site_id=?", (site_id,)).fetchone()
