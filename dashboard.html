@@ -2524,6 +2524,11 @@ function openTab(id){
       return;
     }
     window._cfgActual = r.d.config || {};
+    // Los datos del sitio, para todas las pestanas: el chip del selector
+    // mostraba el dominio del sitio ANTERIOR ("TFF / theprinciple.co") hasta
+    // entrar en Apariencia, que era la unica que los actualizaba.
+    _datosSitio = r.d;
+    pintaEstado();
     if(id==="resumen")   viewResumen(r.d);
     if(id==="textos")    viewTextos(r.d);
     if(id==="config")    viewConfig(r.d);
@@ -4331,8 +4336,12 @@ function pintaEstado(){
   // y repetirlo en dos sitios solo ocupa espacio.
   var id = el("sitio-estado");
   if(id){
+    // Mientras llegan los datos del sitio nuevo, su id; nunca el dominio de otro.
+    if(!_datosSitio || _datosSitio.site_id !== current){ id.textContent = current || ""; }
+    else {
     var d = ((_datosSitio || {}).domain || "").split(",")[0].trim();
     id.textContent = d || (_datosSitio || {}).site_id || "";
+    }
   }
   // En la barra, el estado en palabras: version publicada y si hay cambios
   // sin publicar. Sustituye a la pildora, que no decia si faltaba algo.
@@ -4471,6 +4480,12 @@ function renderVisual(){
   // despues de publicar.
   if(!(el("cfg") && el("cfg").value || "").trim()) return;
   // objVista() da la base, o base+parche si se esta editando una apariencia.
+  // El editor JSON vive dentro de este panel mientras se ve (se mueve a
+  // wz-json-host). Repintar el panel con innerHTML lo destruia: al cambiar de
+  // sitio, la lista de cookies detectadas llega despues y repinta, y el JSON y
+  // la vista previa se quedaban en blanco. Se pone a salvo antes de repintar.
+  var _edSalva = el("ed-wrap"), _pj = el("pane-json");
+  if(_edSalva && _pj && _edSalva.parentNode !== _pj) _pj.appendChild(_edSalva);
   var obj = objVista();
   if(!obj){
     el("pane-visual").innerHTML =
@@ -5179,7 +5194,10 @@ function todosLosIndices(){
 function cargarDetectadas(){
   if(window._ckDetectadas !== undefined) return;
   window._ckDetectadas = null;
+  var sitio = current;
   j("GET","/dash/site/cookies?site_id="+encodeURIComponent(current)).then(function(r){
+    // Si mientras tanto se cambio de sitio, estas cookies son del anterior.
+    if(sitio !== current) return;
     window._ckDetectadas = (r.ok && r.d.rows) ? r.d.rows : [];
     repintarEditores();
   });

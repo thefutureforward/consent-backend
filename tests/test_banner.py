@@ -177,3 +177,28 @@ def test_lo_anadido_despues_no_sale_y_no_se_avisa(crear_sitio, codigo_install, a
     p = abrir("escritorio-es").abre(codigo_install(s["site_id"]), cuerpo, espera=3500)
     assert p.pedidas == [], p.pedidas
     assert p.page.evaluate("() => window.__consentFugas ? window.__consentFugas() : []") == []
+
+
+# --- Evento para GTM al decidir -----------------------------------------------
+def _eventos(p):
+    return p.page.evaluate("""() => (window.dataLayer || [])
+        .filter(x => x && !Array.isArray(x) && x.event === 'optward_consent')
+        .map(x => [x.optward_choice, x.optward_categories])""")
+
+
+@pytest.mark.parametrize("boton,choice,analitica", [("accept", "all", True), ("reject", "none", False)])
+def test_evento_optward_consent_al_decidir(crear_sitio, codigo_install, abrir, boton, choice, analitica):
+    """Las etiquetas de GTM con "Requerir consentimiento adicional" necesitan un
+    activador para dispararse en la pagina donde se acepta."""
+    s = crear_sitio(config_base())
+    codigo = codigo_install(s["site_id"])
+    p = abrir().abre(codigo, "", espera=2000)
+    assert _eventos(p) == []                         # sin decidir: ningun evento
+    p.pulsa(boton)
+    p.page.wait_for_timeout(800)
+    ev = _eventos(p)
+    assert len(ev) == 1 and ev[0][0] == choice
+    assert ("analitica" in ev[0][1]) is analitica
+    # Segunda visita con la decision guardada: no se repite (dispararia dos veces).
+    p.abre(codigo, "", espera=2000)
+    assert _eventos(p) == []

@@ -1798,6 +1798,19 @@ function persist(C, choice, chosen) {
   gtag("consent", "update", signals);
   gcmAjustes(C);
   log("update", JSON.stringify(signals));
+  try {
+    window.dataLayer = window.dataLayer || [];
+    var concedidas = [];
+    for (var cid in chosen) {
+      if (chosen[cid]) concedidas.push(cid);
+    }
+    window.dataLayer.push({
+      event: "optward_consent",
+      optward_choice: choice,
+      optward_categories: concedidas
+    });
+  } catch (e) {
+  }
   refreshAutoBlock(C, chosen);
   activateScripts(C, chosen);
   if (C.activeDeletion) {
