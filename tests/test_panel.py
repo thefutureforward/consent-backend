@@ -498,3 +498,27 @@ def test_en_movil_nada_se_sale_de_la_pantalla(api, base, crear_sitio, chromium, 
         assert sobra <= 2, "%dpx fuera de la pantalla en %s" % (sobra, pestana)
     finally:
         ctx.close()
+
+
+def test_cambiar_de_sitio_en_apariencia_avanzada_json(api, admin, crear_sitio, panel):
+    """Al cambiar de sitio con Apariencia > Avanzado > JSON abierto, el JSON y
+    la vista previa se quedaban en blanco (la lista de cookies llegaba despues
+    y repintaba el panel encima del editor) y el selector mostraba el dominio
+    del sitio anterior."""
+    a = crear_sitio(config_base(texts={"en": {"body": "TEXT A"}}), dominio="sitio-a.com")["site_id"]
+    b = crear_sitio(config_base(texts={"en": {"body": "TEXT B"}}), dominio="sitio-b.com")["site_id"]
+    pg = panel("en", site_id=a)
+    ir(pg, "config", espera=1500)
+    pg.evaluate("() => { WIZ.modo = 'dev'; WIZ.devTab = 'json'; renderVisual(); }")
+    pg.wait_for_timeout(500)
+    assert pg.is_visible("#wz-json-host #cfg")
+    pg.click(".site-current")
+    pg.wait_for_timeout(300)
+    pg.click(".site-menu .opt:has-text('%s')" % b)
+    pg.wait_for_timeout(2500)
+    assert pg.evaluate("() => current") == b
+    assert pg.is_visible("#wz-json-host #cfg"), "el editor JSON desaparecio"
+    assert pg.evaluate("() => JSON.parse(el('cfg').value).texts.en.body") == "TEXT B"
+    assert "TEXT B" in (pg.evaluate("() => el('prev').srcdoc") or ""), "vista previa vacia"
+    assert pg.inner_text("#sitio-estado").strip() == "sitio-b.com"
+    assert pg.errores == []

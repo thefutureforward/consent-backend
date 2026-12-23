@@ -2165,6 +2165,23 @@ let _userConfig = null;
     gtag("consent", "update", signals);
     gcmAjustes(C);
     log("update", JSON.stringify(signals));
+    // 3a. Evento para GTM. Las etiquetas con "Requerir consentimiento
+    // adicional" no se vuelven a disparar solas cuando llega el permiso: en la
+    // pagina donde la persona decide, su "All Pages" ya paso denegado. Con este
+    // evento se les pone un segundo activador ("optward_consent") y se disparan
+    // en esa misma pagina. Solo en decisiones nuevas: al restaurar una decision
+    // previa el consentimiento ya esta concedido cuando GTM evalua All Pages, y
+    // empujarlo tambien ahi dispararia las etiquetas dos veces.
+    try {
+      window.dataLayer = window.dataLayer || [];
+      var concedidas = [];
+      for (var cid in chosen) { if (chosen[cid]) concedidas.push(cid); }
+      window.dataLayer.push({
+        event: "optward_consent",
+        optward_choice: choice,
+        optward_categories: concedidas
+      });
+    } catch (e) { /* sin dataLayer no hay GTM al que avisar */ }
     // 3b. Activar scripts bloqueados de las categorias concedidas (sitios sin GTM).
     // Primero se retiran las reglas de las categorias concedidas y despues se
     // reactiva: al reves, el parche de insercion volveria a neutralizar el
