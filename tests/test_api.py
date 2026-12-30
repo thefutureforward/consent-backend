@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """La API del backend, contra el servidor real. Sin navegador."""
+import json
 import pathlib
 
 import pytest
@@ -233,3 +234,65 @@ def test_no_se_ignoran_rechazos_de_otra_cuenta(api, admin, crear_sitio):
     normal = (hd.get("Set-Cookie") or "").split(";")[0]
     assert api("/dash/site/rechazos/ignorar", {"site_id": ajeno["site_id"], "motivo": "dominio",
                                                "origen": "x.net"}, cookie=normal)[0] == 401
+
+
+# --- Escaneo con dominio sin https:// ------------------------------------------
+@pytest.mark.parametrize("escrito,esperado", [
+    ("fcm.com", "https://fcm.com"),
+    ("  www.fcm.com/servicios ", "https://www.fcm.com/servicios"),
+    ("//fcm.com", "https://fcm.com"),
+    ("http://localhost:8080/", "http://localhost:8080/"),
+    ("HTTPS://fcm.com", "HTTPS://fcm.com"),
+])
+def test_el_escaneo_encola_una_url_navegable(api, admin, crear_sitio, escrito, esperado):
+    """Escribir "fcm.com" en el campo del escaneo lo encolaba tal cual y el
+    worker fallaba con "Cannot navigate to invalid URL"."""
+    s = crear_sitio(config_base())
+    st, r, _ = api("/dash/site/scan", {"site_id": s["site_id"], "url": escrito}, cookie=admin)
+    assert st == 200 and r["url"] == esperado
+    st, t, _ = _cola(api, {"accion": "tomar"})
+    assert t["job"]["url"] == esperado
+    api("/dash/site/scan/cancelar", {"site_id": s["site_id"]}, cookie=admin)
+
+
+def test_el_escaner_acepta_trabajos_viejos_sin_esquema(monkeypatch):
+    """Trabajos que ya estaban en cola con "fcm.com" a secas."""
+    import importlib, sys
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "escaner"))
+    esc = importlib.import_module("escanear")
+    vistas = []
+    def corta(backend, site_id, callar):
+        raise RuntimeError("basta")
+    monkeypatch.setattr(esc, "config_remota", corta)
+    monkeypatch.setattr(esc, "raiz", lambda h: vistas.append(h) or h)
+    with pytest.raises(RuntimeError):
+        esc.escanear("fcm.com", "site_x", "", "http://127.0.0.1:1", 1, callar=True)
+    assert vistas == ["fcm.com"]
+
+
+# --- Rechazos suaves: sin 4xx en la consola del cliente ------------------------
+def test_rechazos_suaves_van_como_200_con_el_codigo_dentro(api, admin, crear_sitio):
+    s = crear_sitio(config_base(), dominio="autorizado.example")
+    cab = {"X-Api-Key": s["key"], "Origin": "https://otro.example"}
+    cuerpo = {"site_id": s["site_id"], "choice": "all", "categories": {"analitica": True}}
+    # Sin suave (bundles viejos): el 403 de siempre.
+    st, r, _ = api("/api/consent", cuerpo, cabeceras=cab)
+    assert st == 403
+    # Con suave: 200 y el codigo dentro.
+    st, r, _ = api("/api/consent", dict(cuerpo, suave=True), cabeceras=cab)
+    assert st == 200 and r["rechazo"] == 403 and "consent_id" not in r
+    # El rechazo suave se anota igual: el panel sigue avisando.
+    st, g, _ = api("/dash/site/get?site_id=" + s["site_id"], cookie=admin)
+    assert "otro.example" in json.dumps(g.get("rechazos")), g.get("rechazos")
+    st, r, _ = api("/api/cookies", {"site_id": s["site_id"], "suave": True, "cookies": []}, cabeceras=cab)
+    assert st == 200 and r["rechazo"] == 403
+    st, r, _ = api("/api/consent", dict(cuerpo, suave=True), cabeceras={"X-Api-Key": "mala"})
+    assert st == 200 and r["rechazo"] == 401
+    st, r, _ = api("/api/config?site_id=site_NOEXISTE&suave=1")
+    assert st == 200 and r["rechazo"] == 404
+    st, r, _ = api("/api/config?site_id=site_NOEXISTE")
+    assert st == 404
+    # Desde el dominio bueno, con suave, se guarda normal.
+    st, r, _ = api("/api/consent", dict(cuerpo, suave=True),
+                   cabeceras={"X-Api-Key": s["key"], "Origin": "https://autorizado.example"})
+    assert st == 200 and r.get("consent_id") and "rechazo" not in r

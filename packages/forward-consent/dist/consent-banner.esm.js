@@ -612,12 +612,46 @@ function merged() {
 function log(kind, detail) {
   if (typeof window.__consentLog === "function") window.__consentLog(kind, detail);
 }
-function avisaFallo(kind, detail) {
-  log(kind, detail);
+function depurando() {
   try {
-    console.error("[consent] " + detail);
+    if (/[?&#]optward_debug\b/.test(location.search + location.hash)) return true;
   } catch (e) {
   }
+  try {
+    if (window.localStorage && localStorage.getItem("optward_debug") === "1") return true;
+  } catch (e) {
+  }
+  try {
+    if ((window.__consentConfig || {}).debug === true || merged().debug === true) return true;
+  } catch (e) {
+  }
+  return false;
+}
+function consola(tipo, txt) {
+  if (!depurando()) return;
+  try {
+    if (window.console && console[tipo]) console[tipo]("[consent] " + txt);
+  } catch (e) {
+  }
+}
+function respuesta(r) {
+  if (!r.ok) {
+    var err = new Error("HTTP " + r.status);
+    err.estadoHttp = r.status;
+    throw err;
+  }
+  return r.json().then(function(d) {
+    if (d && d.rechazo) {
+      var e2 = new Error("HTTP " + d.rechazo);
+      e2.estadoHttp = d.rechazo;
+      throw e2;
+    }
+    return d;
+  });
+}
+function avisaFallo(kind, detail) {
+  log(kind, detail);
+  consola("error", detail);
 }
 function modoConsent(C) {
   return (C.gcm && C.gcm.mode) === "advanced" ? "advanced" : "basic";
@@ -975,6 +1009,7 @@ function revisaFugas() {
     }
   });
   if (!nuevas.length) return;
+  avisaPanel("etiqueta_tarde", nuevas.slice(0, 3).join(", "));
   avisaFallo(
     "duro-tarde",
     "Bloqueo: " + nuevas.length + " etiqueta(s) venian escritas en el HTML y el navegador YA habia lanzado su peticion antes de que nadie consintiera (" + nuevas.slice(0, 3).join(", ") + (nuevas.length > 3 ? ", ..." : "") + '). Se quitan de la pantalla, pero el tercero ya fue contactado. Para que no salga la peticion, el servidor tiene que escribirlas ya neutralizadas: sin src y con data-consent-src="..." en su lugar.'
@@ -1526,7 +1561,8 @@ function postAudit(C, consent) {
     // prueba de que se respeto la senal
     page: rutaDePagina(),
     text_hash: hashTexto(texto),
-    text: texto
+    text: texto,
+    suave: true
   };
   var headers = { "Content-Type": "application/json" };
   if (C.publicKey) headers["X-Api-Key"] = C.publicKey;
@@ -1537,12 +1573,7 @@ function postAudit(C, consent) {
       headers,
       body: JSON.stringify(payload)
     }).then(function(r) {
-      if (!r.ok) {
-        var err = new Error("HTTP " + r.status);
-        err.estadoHttp = r.status;
-        throw err;
-      }
-      return r.json();
+      return respuesta(r);
     }).then(function(d) {
       if (d && d.consent_id) {
         consent.consent_id = d.consent_id;
@@ -1733,6 +1764,7 @@ function reportCookies(C, phase) {
       headers,
       body: JSON.stringify({
         site_id: C.siteId,
+        suave: true,
         phase: phase || "",
         primera: primeraDeLaVisita(),
         cookies: nuevas.map(function(it) {
@@ -2472,17 +2504,12 @@ function rejectAll(C) {
 }
 function loadRemoteThen(C, done) {
   var base = String(C.apiBase).replace(/\/$/, "");
-  var url = base + "/api/config?site_id=" + encodeURIComponent(C.siteId);
+  var url = base + "/api/config?site_id=" + encodeURIComponent(C.siteId) + "&suave=1";
   var tkp = paramsPrueba().token || tokenPrueba();
   if (tkp) url += "&preview=" + encodeURIComponent(tkp);
   log("remote", "Pidiendo config remota: " + url);
   fetch(url).then(function(r) {
-    if (!r.ok) {
-      var err = new Error("HTTP " + r.status);
-      err.estadoHttp = r.status;
-      throw err;
-    }
-    return r.json();
+    return respuesta(r);
   }).then(function(remote) {
     _remote = remote || {};
     _remote.endpoint = base + "/api/consent";
@@ -2581,29 +2608,31 @@ function avisaOrdenDeGtm(C) {
     if (!antes) return;
     var txt = "Google Tag Manager se carga ANTES que el bloque de consentimiento (" + antes + "). Para cuando este corre, GTM ya ha evaluado sus disparadores: el consent default llega tarde y lo que tuviera que salir ya salio. Mueve el bloque de Instalar por encima de la etiqueta de GTM, lo primero del <head>.";
     log("orden", txt);
-    try {
-      if (window.console && console.warn) console.warn("[consent] " + txt);
-    } catch (e) {
-    }
-    try {
-      if (!C.apiBase || !C.siteId) return;
-      var h = { "Content-Type": "application/json" };
-      if (C.publicKey) h["X-Api-Key"] = C.publicKey;
-      fetch(String(C.apiBase).replace(/\/$/, "") + "/api/aviso-instalacion", {
-        method: "POST",
-        keepalive: true,
-        headers: h,
-        body: JSON.stringify({
-          site_id: C.siteId,
-          tipo: "gtm_antes",
-          detalle: String(antes).slice(0, 300),
-          page: rutaDePagina()
-        })
-      }).catch(function() {
-      });
-    } catch (e) {
-    }
+    consola("warn", txt);
+    avisaPanel("gtm_antes", antes, C);
   }, 1200);
+}
+function avisaPanel(tipo, detalle, C) {
+  try {
+    C = C || merged();
+    if (!C.apiBase || !C.siteId || _remoteRechazo) return;
+    var h = { "Content-Type": "application/json" };
+    if (C.publicKey) h["X-Api-Key"] = C.publicKey;
+    fetch(String(C.apiBase).replace(/\/$/, "") + "/api/aviso-instalacion", {
+      method: "POST",
+      keepalive: true,
+      headers: h,
+      body: JSON.stringify({
+        site_id: C.siteId,
+        tipo,
+        suave: true,
+        detalle: String(detalle || "").slice(0, 300),
+        page: rutaDePagina()
+      })
+    }).catch(function() {
+    });
+  } catch (e) {
+  }
 }
 function checkSafety(C) {
   var T = C.trigger || {};

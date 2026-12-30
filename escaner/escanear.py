@@ -781,6 +781,11 @@ def escanear(url, site_id, api_key, backend, tope, solo=None, guardar=None, call
         if not callar:
             print(*a)
 
+    # Trabajos encolados antes del arreglo del backend pueden traer "fcm.com"
+    # a secas, y Chromium no navega a eso.
+    url = (url or "").strip()
+    if url and not re.match(r"^[a-z][a-z0-9+.-]*://", url, re.I):
+        url = "https://" + url.lstrip("/")
     propio = raiz(urlparse(url).hostname)
     di("escaneando %s  (dominio propio: %s, hasta %d paginas)" % (url, propio, tope))
 

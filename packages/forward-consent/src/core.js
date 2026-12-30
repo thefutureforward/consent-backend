@@ -607,9 +607,45 @@ let _userConfig = null;
   // registro, y la consola quedaba igual de silenciosa que en una instalacion
   // correcta: el banner se veia bien y no se guardaba ni una prueba de
   // consentimiento. Nadie se enteraba hasta que hacia falta la prueba.
+  //
+  // Pero la consola del sitio de un cliente no es sitio para eso: el cliente
+  // abre DevTools, ve errores en rojo de Optward y cree que algo se rompe. Los
+  // fallos de instalacion ya llegan al panel (registros rechazados y avisos de
+  // instalacion), que es donde alguien los atiende. Por eso la consola solo
+  // habla en modo depuracion: ?optward_debug en la URL, localStorage
+  // optward_debug=1 o debug:true en la config.
+  function depurando() {
+    try { if (/[?&#]optward_debug\b/.test(location.search + location.hash)) return true; } catch (e) {}
+    try { if (window.localStorage && localStorage.getItem("optward_debug") === "1") return true; } catch (e) {}
+    try { if ((window.__consentConfig || {}).debug === true || merged().debug === true) return true; } catch (e) {}
+    return false;
+  }
+  function consola(tipo, txt) {
+    if (!depurando()) return;
+    try { if (window.console && console[tipo]) console[tipo]("[consent] " + txt); } catch (e) {}
+  }
+  // Las rutas de Optward responden 200 con "rechazo" dentro cuando se les
+  // pide suave: un 4xx de verdad lo pinta el navegador en rojo en la consola
+  // del cliente y no hay script que lo calle. Aqui se vuelve a convertir en
+  // error con su codigo, como si hubiera llegado el 4xx.
+  function respuesta(r) {
+    if (!r.ok) {
+      var err = new Error("HTTP " + r.status);
+      err.estadoHttp = r.status;
+      throw err;
+    }
+    return r.json().then(function (d) {
+      if (d && d.rechazo) {
+        var e2 = new Error("HTTP " + d.rechazo);
+        e2.estadoHttp = d.rechazo;
+        throw e2;
+      }
+      return d;
+    });
+  }
   function avisaFallo(kind, detail) {
     log(kind, detail);
-    try { console.error("[consent] " + detail); } catch (e) {}
+    consola("error", detail);
   }
 
   // ---- Google Consent Mode ---------------------------------------------
@@ -1123,6 +1159,8 @@ let _userConfig = null;
       if (_duroTarde.indexOf(x) === -1) { _duroTarde.push(x); nuevas.push(x); }
     });
     if (!nuevas.length) return;
+    // Al panel, que es donde se ve aunque la consola calle.
+    avisaPanel("etiqueta_tarde", nuevas.slice(0, 3).join(", "));
     avisaFallo("duro-tarde",
       "Bloqueo: " + nuevas.length + " etiqueta(s) venian escritas en el HTML y " +
       "el navegador YA habia lanzado su peticion antes de que nadie " +
@@ -1852,7 +1890,8 @@ let _userConfig = null;
       gpc: !!state.gpc,          // prueba de que se respeto la senal
       page: rutaDePagina(),
       text_hash: hashTexto(texto),
-      text: texto
+      text: texto,
+      suave: true
     };
     var headers = { "Content-Type": "application/json" };
     if (C.publicKey) headers["X-Api-Key"] = C.publicKey;
@@ -1866,12 +1905,7 @@ let _userConfig = null;
         // no autorizado traen cuerpo JSON, asi que al no mirar el estado la
         // respuesta parseaba, d.consent_id salia undefined, el if de abajo no
         // entraba y NO se escribia nada. Cero registros guardados y cero aviso.
-        if (!r.ok) {
-          var err = new Error("HTTP " + r.status);
-          err.estadoHttp = r.status;
-          throw err;
-        }
-        return r.json();
+        return respuesta(r);
       })
         .then(function (d) {
           if (d && d.consent_id) {
@@ -2096,6 +2130,7 @@ let _userConfig = null;
         method: "POST", keepalive: true, headers: headers,
         body: JSON.stringify({
           site_id: C.siteId,
+          suave: true,
           phase: phase || "",
           primera: primeraDeLaVisita(),
           cookies: nuevas.map(function (it) {
@@ -3269,7 +3304,7 @@ let _userConfig = null;
   // ---- Arranque -------------------------------------------------------------
   function loadRemoteThen(C, done) {
     var base = String(C.apiBase).replace(/\/$/, "");
-    var url = base + "/api/config?site_id=" + encodeURIComponent(C.siteId);
+    var url = base + "/api/config?site_id=" + encodeURIComponent(C.siteId) + "&suave=1";
     // El token de vista previa, si lo hay. El servidor responde si vale.
     var tkp = paramsPrueba().token || tokenPrueba();
     if (tkp) url += "&preview=" + encodeURIComponent(tkp);
@@ -3280,12 +3315,7 @@ let _userConfig = null;
       // el camino del exito: se marcaba "Config remota cargada" y se dejaba
       // montado el envio de registros contra un sitio que el servidor no
       // reconoce. El fallo se convertia en silencio.
-      if (!r.ok) {
-        var err = new Error("HTTP " + r.status);
-        err.estadoHttp = r.status;
-        throw err;
-      }
-      return r.json();
+      return respuesta(r);
     }).then(function (remote) {
       _remote = remote || {};
       _remote.endpoint = base + "/api/consent";
@@ -3480,20 +3510,26 @@ let _userConfig = null;
       log("orden", txt);
       // Tambien por la via que mira el cliente aunque no abra la consola con
       // el modo depuracion puesto.
-      try { if (window.console && console.warn) console.warn("[consent] " + txt); } catch (e) {}
+      consola("warn", txt);
       // Y se manda al panel, que es donde alguien lo va a ver de verdad.
-      try {
-        if (!C.apiBase || !C.siteId) return;
-        var h = { "Content-Type": "application/json" };
-        if (C.publicKey) h["X-Api-Key"] = C.publicKey;
-        fetch(String(C.apiBase).replace(/\/$/, "") + "/api/aviso-instalacion", {
-          method: "POST", keepalive: true, headers: h,
-          body: JSON.stringify({ site_id: C.siteId, tipo: "gtm_antes",
-                                 detalle: String(antes).slice(0, 300),
-                                 page: rutaDePagina() })
-        }).catch(function () {});
-      } catch (e) {}
+      avisaPanel("gtm_antes", antes, C);
     }, 1200);
+  }
+
+  // Un aviso de instalacion al panel: una fila por sitio y tipo en el servidor.
+  function avisaPanel(tipo, detalle, C) {
+    try {
+      C = C || merged();
+      if (!C.apiBase || !C.siteId || _remoteRechazo) return;
+      var h = { "Content-Type": "application/json" };
+      if (C.publicKey) h["X-Api-Key"] = C.publicKey;
+      fetch(String(C.apiBase).replace(/\/$/, "") + "/api/aviso-instalacion", {
+        method: "POST", keepalive: true, headers: h,
+        body: JSON.stringify({ site_id: C.siteId, tipo: tipo, suave: true,
+                               detalle: String(detalle || "").slice(0, 300),
+                               page: rutaDePagina() })
+      }).catch(function () {});
+    } catch (e) {}
   }
 
   function checkSafety(C) {

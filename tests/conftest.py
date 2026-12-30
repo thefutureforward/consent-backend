@@ -235,6 +235,11 @@ class Pagina:
         else:
             ruta.fulfill(status=200, content_type="text/html", body="<p>tercero</p>")
 
+    def depura(self):
+        """Modo depuracion de Optward: sin el, la consola calla."""
+        self.ctx.add_init_script("try{localStorage.setItem('optward_debug','1')}catch(e){}")
+        return self
+
     def abre(self, cabeza, cuerpo="", espera=2500):
         """Sirve una pagina en el MISMO origen que el backend sin escribirla
         en disco, y la abre."""

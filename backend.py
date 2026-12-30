@@ -2243,7 +2243,7 @@ def encola_vigilancia(c):
                             (v["site_id"],)).fetchone()
         if abierto:
             continue
-        url = (v["url"] or "").strip()
+        url = con_esquema(v["url"])
         if not url:
             dom = (c.execute("SELECT domain FROM sites WHERE site_id=?",
                              (v["site_id"],)).fetchone() or {"domain": ""})["domain"] or ""
@@ -2258,8 +2258,33 @@ def encola_vigilancia(c):
         c.execute("UPDATE vigilancia SET ultimo=? WHERE site_id=?", (now(), v["site_id"]))
 
 
+
+def con_esquema(url):
+    """Una URL que el navegador pueda abrir. Desde el panel llega lo que la
+    persona escribio, y lo normal es escribir "fcm.com": sin https:// el
+    escaner fallaba con "Cannot navigate to invalid URL" y no veia nada."""
+    url = (url or "").strip()
+    if url and not re.match(r"^[a-z][a-z0-9+.-]*://", url, re.I):
+        url = "https://" + url.lstrip("/")
+    return url
+
+
 # ---------------------------------------------------------------- HTTP handler
 class H(BaseHTTPRequestHandler):
+    def _rechaza(self, code, obj, suave):
+        """Un rechazo de las rutas que llama el bundle en el sitio del cliente.
+
+        Con suave, el bundle nuevo lo pide: va como 200 con el codigo dentro.
+        Un 4xx lo pinta el navegador en rojo en la consola del cliente ("Failed
+        to load resource: 403") y eso no lo puede callar ningun script; el
+        cliente abria DevTools y creia que algo estaba roto. El bundle lee
+        "rechazo" y actua igual que con el codigo HTTP. Sin suave (bundles
+        viejos en cache, llamadas a mano) sigue siendo el 4xx de siempre."""
+        if suave:
+            d = dict(obj or {}); d["rechazo"] = code
+            return self._send(200, d)
+        return self._send(code, obj)
+
     def _send(self, code, obj=None, ctype="application/json", raw=None, cookie=None,
               headers=None):
         self.send_response(code)
@@ -2526,13 +2551,14 @@ class H(BaseHTTPRequestHandler):
 
     # ---- API publica ----
     def api_config(self, q):
+        suave = (q.get("suave") or [""])[0] == "1"
         if not rate_ok("config", ip_cliente(self)):
-            return self._send(429, {"error": "demasiadas peticiones"})
+            return self._rechaza(429, {"error": "demasiadas peticiones"}, suave)
         site_id = (q.get("site_id") or [""])[0]
         c = db()
         r = c.execute("SELECT json FROM site_config WHERE site_id=?", (site_id,)).fetchone()
         if not r:
-            c.close(); return self._send(404, {"error": "site not found"})
+            c.close(); return self._rechaza(404, {"error": "site not found"}, suave)
         # Tambien al servir, no solo al guardar: una config escrita antes de
         # este arreglo sigue en la base.
         cfg = limpia_config(json.loads(r["json"]))
@@ -2570,9 +2596,10 @@ class H(BaseHTTPRequestHandler):
             "Cache-Control": "private, max-age=0, no-store"})
 
     def api_consent(self):
-        if not rate_ok("consent", ip_cliente(self)):
-            return self._send(429, {"error": "demasiadas peticiones"})
         data = self._body()
+        suave = isinstance(data, dict) and data.get("suave") is True
+        if not rate_ok("consent", ip_cliente(self)):
+            return self._rechaza(429, {"error": "demasiadas peticiones"}, suave)
         site_id = data.get("site_id")
         key = self.headers.get("X-Api-Key")
         c = db()
@@ -2581,7 +2608,7 @@ class H(BaseHTTPRequestHandler):
         if not valid:
             anota_rechazo(c, site_id, "clave",
                           host_de(self.headers.get("Origin") or self.headers.get("Referer")))
-            c.close(); return self._send(401, {"error": "invalid site_id or api key"})
+            c.close(); return self._rechaza(401, {"error": "invalid site_id or api key"}, suave)
         # La API key viaja en el HTML del cliente, asi que es publica por diseno:
         # el dominio del sitio es la segunda barrera contra registros falsificados.
         row = c.execute("SELECT domain FROM sites WHERE site_id=?", (site_id,)).fetchone()
@@ -2589,7 +2616,7 @@ class H(BaseHTTPRequestHandler):
         propio = host_de("http://" + (self.headers.get("Host") or ""))
         if not origen_permitido(origen, propio, row["domain"] if row else ""):
             anota_rechazo(c, site_id, "dominio", origen)
-            c.close(); return self._send(403, {"error": "origen no autorizado para este site_id"})
+            c.close(); return self._rechaza(403, {"error": "origen no autorizado para este site_id"}, suave)
         # El registro es una prueba: solo entra lo que el bundle puede mandar.
         # Antes se guardaba cualquier cosa ("hola", categorias como texto), y
         # con la clave publica del HTML cualquiera podia llenar el historial de
@@ -2597,7 +2624,7 @@ class H(BaseHTTPRequestHandler):
         limpio, fallo = valida_registro(data)
         if fallo:
             anota_rechazo(c, site_id, "formato", origen)
-            c.close(); return self._send(400, {"error": "registro invalido: " + fallo})
+            c.close(); return self._rechaza(400, {"error": "registro invalido: " + fallo}, suave)
         data.update(limpio)
         cid = data.get("consent_id") or str(uuid.uuid4())
         # APPEND-ONLY: solo INSERT, nunca UPDATE/DELETE.
@@ -3200,19 +3227,20 @@ class H(BaseHTTPRequestHandler):
         desde dentro, y no se puede detectar desde el panel porque alli la
         config es correcta; esta mal el ORDEN del HTML, que solo se ve en la
         pagina."""
-        if not rate_ok("aviso", ip_cliente(self)):
-            return self._send(429, {"error": "demasiadas peticiones"})
         d = self._body()
+        suave = isinstance(d, dict) and d.get("suave") is True
+        if not rate_ok("aviso", ip_cliente(self)):
+            return self._rechaza(429, {"error": "demasiadas peticiones"}, suave)
         site_id = d.get("site_id")
         key = self.headers.get("X-Api-Key")
         c = db()
         ok = c.execute("SELECT 1 FROM api_keys WHERE key=? AND site_id=? AND kind='public' "
                        "AND active=1", (key, site_id)).fetchone()
         if not ok:
-            c.close(); return self._send(401, {"error": "invalid site_id or api key"})
+            c.close(); return self._rechaza(401, {"error": "invalid site_id or api key"}, suave)
         tipo = str(d.get("tipo") or "")[:40]
-        if tipo not in ("gtm_antes",):
-            c.close(); return self._send(400, {"error": "tipo desconocido"})
+        if tipo not in ("gtm_antes", "etiqueta_tarde"):
+            c.close(); return self._rechaza(400, {"error": "tipo desconocido"}, suave)
         detalle = str(d.get("detalle") or "")[:300]
         pagina = str(d.get("page") or "")[:300].split("?")[0].split("#")[0]
         # Una fila por sitio y tipo: esto lo manda CADA visita de CADA
@@ -3237,25 +3265,26 @@ class H(BaseHTTPRequestHandler):
         self._send(200, {"ok": True})
 
     def api_cookies(self):
-        if not rate_ok("cookies", ip_cliente(self)):
-            return self._send(429, {"error": "demasiadas peticiones"})
         data = self._body()
+        suave = isinstance(data, dict) and data.get("suave") is True
+        if not rate_ok("cookies", ip_cliente(self)):
+            return self._rechaza(429, {"error": "demasiadas peticiones"}, suave)
         site_id = data.get("site_id")
         key = self.headers.get("X-Api-Key")
         c = db()
         valid = c.execute("SELECT 1 FROM api_keys WHERE key=? AND site_id=? AND kind='public' AND active=1",
                           (key, site_id)).fetchone()
         if not valid:
-            c.close(); return self._send(401, {"error": "invalid site_id or api key"})
+            c.close(); return self._rechaza(401, {"error": "invalid site_id or api key"}, suave)
         row = c.execute("SELECT domain FROM sites WHERE site_id=?", (site_id,)).fetchone()
         origen = host_de(self.headers.get("Origin") or self.headers.get("Referer"))
         propio = host_de("http://" + (self.headers.get("Host") or ""))
         if not origen_permitido(origen, propio, row["domain"] if row else ""):
-            c.close(); return self._send(403, {"error": "origen no autorizado para este site_id"})
+            c.close(); return self._rechaza(403, {"error": "origen no autorizado para este site_id"}, suave)
 
         vistas = data.get("cookies") or []
         if not isinstance(vistas, list):
-            c.close(); return self._send(400, {"error": "cookies debe ser una lista"})
+            c.close(); return self._rechaza(400, {"error": "cookies debe ser una lista"}, suave)
         # La cookie del propio banner no se inventaria: la ponemos nosotros, es
         # esencial por definicion y no hay nada que decidir sobre ella.
         propia = cookie_propia(c, site_id)
@@ -3415,7 +3444,7 @@ class H(BaseHTTPRequestHandler):
         fila = c.execute("SELECT domain FROM sites WHERE site_id=?", (site_id,)).fetchone()
         if not fila:
             c.close(); return self._send(404, {"error": "ese sitio no existe"})
-        url = (d.get("url") or "").strip()
+        url = con_esquema(d.get("url"))
         if not url:
             dom = ((fila["domain"] if fila else "") or "").split(",")[0].strip()
             if not dom:
@@ -3586,7 +3615,7 @@ class H(BaseHTTPRequestHandler):
         activa = 1 if d.get("activa") else 0
         dias = max(1, min(30, int(d.get("dias") or 7)))
         paginas = max(1, min(40, int(d.get("paginas") or 8)))
-        url = str(d.get("url") or "").strip()[:300]
+        url = con_esquema(str(d.get("url") or ""))[:300]
         c = db()
         antes = c.execute("SELECT activa FROM vigilancia WHERE site_id=?",
                           (site_id,)).fetchone()
