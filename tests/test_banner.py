@@ -105,7 +105,7 @@ def test_site_id_inexistente_avisa_en_la_consola(crear_sitio, codigo_install, ab
     s = crear_sitio(config_base())
     snippet = codigo_install(s["site_id"]).replace(s["site_id"], "site_NOEXISTE")
     gancho = "<script>window.__LOGS=[];window.__consentLog=function(k,d){window.__LOGS.push(String(d))};</script>"
-    p = abrir("escritorio-en").abre(gancho + snippet)
+    p = abrir("escritorio-en").depura().abre(gancho + snippet)
     logs = p.page.evaluate("() => window.__LOGS")
     assert not any("Config remota cargada" in x for x in logs), logs
     assert any("NO se esta guardando" in e for e in p.errores_consent()), p.consola
@@ -114,7 +114,7 @@ def test_site_id_inexistente_avisa_en_la_consola(crear_sitio, codigo_install, ab
 @pytest.mark.parametrize("estado,frase", [(401, "clave publica"), (403, "dominio")])
 def test_registro_rechazado_avisa_en_la_consola(crear_sitio, abrir, base, estado, frase):
     s = crear_sitio(config_base())
-    p = abrir("escritorio-es")
+    p = abrir("escritorio-es").depura()
     p.ctx.route("**/api/consent", lambda r, q: r.fulfill(
         status=estado, content_type="application/json", body='{"error":"x"}'))
     p.abre(solo_bundle(base, s["site_id"]))
@@ -126,7 +126,7 @@ def test_registro_rechazado_avisa_en_la_consola(crear_sitio, abrir, base, estado
 def test_sin_red_no_se_avisa_como_si_fuera_un_rechazo(crear_sitio, abrir, base):
     """Un visitante sin conexion no es un codigo mal pegado: no se grita."""
     s = crear_sitio(config_base())
-    p = abrir("escritorio-es")
+    p = abrir("escritorio-es").depura()
     p.ctx.route("**/api/consent", lambda r, q: r.abort("internetdisconnected"))
     p.abre(solo_bundle(base, s["site_id"]))
     p.pulsa("accept")
@@ -151,7 +151,7 @@ def test_con_install_avisa_del_img_que_salio_y_no_del_iframe_cortado(crear_sitio
     es estable. Lo que si es estable, y lo que importa, es que el iframe
     nunca carga: ningun marco llega a ser de youtube.com."""
     s = crear_sitio(config_base())
-    p = abrir("escritorio-es").abre(codigo_install(s["site_id"]), CUERPO_FUGAS, espera=3500)
+    p = abrir("escritorio-es").depura().abre(codigo_install(s["site_id"]), CUERPO_FUGAS, espera=3500)
     fugas = p.page.evaluate("() => window.__consentFugas ? window.__consentFugas() : null")
     assert any("facebook.com/tr" in f for f in fugas), fugas
     assert not any("youtube.com" in f for f in fugas), fugas
@@ -202,3 +202,62 @@ def test_evento_optward_consent_al_decidir(crear_sitio, codigo_install, abrir, b
     # Segunda visita con la decision guardada: no se repite (dispararia dos veces).
     p.abre(codigo, "", espera=2000)
     assert _eventos(p) == []
+
+
+# --- La consola del cliente calla salvo en modo depuracion -------------------
+def test_sin_depuracion_optward_no_escribe_en_la_consola(crear_sitio, codigo_install, abrir, base):
+    """Un cliente abria DevTools y veia errores rojos de Optward por una etiqueta
+    mal escrita y un dominio sin autorizar. Eso va al panel, no a la consola."""
+    s = crear_sitio(config_base())
+    p = abrir("escritorio-es")
+    p.ctx.route("**/api/consent", lambda r, q: r.fulfill(
+        status=403, content_type="application/json", body='{"error":"x"}'))
+    p.abre(codigo_install(s["site_id"]), CUERPO_FUGAS, espera=3500)
+    p.pulsa("accept")
+    p.page.wait_for_timeout(1800)
+    nuestros = [(k, t) for k, t in p.consola if "[consent]" in t]
+    assert nuestros == [], nuestros
+
+
+def test_la_etiqueta_que_sale_antes_llega_a_los_avisos_del_panel(crear_sitio, codigo_install, abrir, api, admin):
+    s = crear_sitio(config_base())
+    abrir("escritorio-es").abre(codigo_install(s["site_id"]), CUERPO_FUGAS, espera=3500)
+    st, r, _ = api("/dash/site/avisos?site_id=" + s["site_id"], cookie=admin)
+    tipos = {x["tipo"]: x for x in r.get("instalacion", [])}
+    assert "etiqueta_tarde" in tipos, r
+    assert "facebook.com/tr" in tipos["etiqueta_tarde"]["detalle"]
+
+
+def test_en_un_dominio_sin_autorizar_la_consola_queda_limpia(crear_sitio, codigo_install, abrir, base, api, admin):
+    """La pagina se sirve desde 127.0.0.1 y el backend es localhost: para el
+    servidor es otro dominio, no autorizado. Lo que veia el cliente: 'Failed to load resource: 403' de /api/consent y
+    /api/cookies, que el navegador pinta en rojo y ningun script puede callar.
+    El bundle pide respuestas suaves y el panel se sigue enterando."""
+    s = crear_sitio(config_base(), dominio="cliente-autorizado.example")
+    snippet = codigo_install(s["site_id"])
+    p = abrir("escritorio-es")
+    # Chrome pide permiso para que una pagina hable con otra direccion local.
+    for permiso in (["local-network-access"], ["loopback-network"], ["local-network"]):
+        try:
+            p.ctx.grant_permissions(permiso); break
+        except Exception:
+            pass
+    todo, respuestas = [], []
+    p.page.on("response", lambda r: respuestas.append(r) if "/api/consent" in r.url else None)
+    p.page.on("console", lambda m: todo.append((m.type, m.text, (m.location or {}).get("url", ""))))
+    url = base.replace("localhost", "127.0.0.1") + "/__pruebas/otro-dominio.html"
+    html = ("<!doctype html><html><head><meta charset=utf-8>" + snippet +
+            "</head><body><h1>Pagina</h1>" + CUERPO_FUGAS + "</body></html>")
+    p.ctx.route(url, lambda r, q: r.fulfill(
+        status=200, content_type="text/html", body=html))
+    p.ctx.route("https://www.facebook.com/**", lambda r, q: r.fulfill(status=200, body=""))
+    p.ctx.route("https://www.youtube.com/**", lambda r, q: r.fulfill(status=200, body=""))
+    p.page.goto(url, wait_until="domcontentloaded")
+    p.page.wait_for_timeout(3000)
+    p.pulsa("accept")
+    p.page.wait_for_timeout(2500)
+    nuestros = [x for x in todo if "[consent]" in x[1] or base in x[2] or base in x[1]]
+    assert nuestros == [], nuestros
+    # El servidor si rechazo el registro (dominio no autorizado), solo que en suave.
+    assert respuestas and all(r.status == 200 for r in respuestas)
+    assert any((r.json() or {}).get("rechazo") == 403 for r in respuestas)

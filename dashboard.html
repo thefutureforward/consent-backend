@@ -1224,6 +1224,8 @@ var DICT = {
   "Google Tag Manager se carga antes que el bloque de consentimiento": "Google Tag Manager loads before the consent block",
   "Para cuando corre nuestro bloque, GTM ya ha evaluado sus disparadores: el consent default llega tarde y lo que tuviera que salir ya salio. El banner se ve bien y los datos se fueron igual. Mueve el codigo de Instalar por encima de la etiqueta de GTM, lo primero del <head>.": "By the time our block runs, GTM has already evaluated its triggers: the consent default arrives late and whatever was going to fire has already fired. The banner looks fine but the data was sent anyway. Move the code from Install above the GTM tag, at the very top of the <head>.",
   "Visto en": "Seen on",
+  "Una etiqueta del HTML sale antes del consentimiento": "A tag in the HTML fires before consent",
+  "Esta etiqueta viene escrita en el HTML con su src normal, asi que el navegador la pide en cuanto lee la pagina, antes de que el bloque de consentimiento pueda pararla. El banner la quita de la pantalla, pero el tercero ya fue contactado. Escribela neutralizada en el HTML: type=text/plain, sin src y con data-consent-src y data-consent-category.": "This tag is written in the HTML with its normal src, so the browser requests it as soon as it reads the page, before the consent block can stop it. The banner removes it from the page, but the third party has already been contacted. Write it neutralized in the HTML: type=text/plain, no src, and data-consent-src and data-consent-category.",
   "visita(s)": "visit(s)",
   "desde": "since",
   "ultima vez": "last seen",
@@ -7330,7 +7332,9 @@ function verAvisos(){
     // espanol tambien con el panel en ingles.
     var TITULOS_INST = {
       gtm_antes: ["Google Tag Manager se carga antes que el bloque de consentimiento",
-        "Para cuando corre nuestro bloque, GTM ya ha evaluado sus disparadores: el consent default llega tarde y lo que tuviera que salir ya salio. El banner se ve bien y los datos se fueron igual. Mueve el codigo de Instalar por encima de la etiqueta de GTM, lo primero del <head>."]
+        "Para cuando corre nuestro bloque, GTM ya ha evaluado sus disparadores: el consent default llega tarde y lo que tuviera que salir ya salio. El banner se ve bien y los datos se fueron igual. Mueve el codigo de Instalar por encima de la etiqueta de GTM, lo primero del <head>."],
+      etiqueta_tarde: ["Una etiqueta del HTML sale antes del consentimiento",
+        "Esta etiqueta viene escrita en el HTML con su src normal, asi que el navegador la pide en cuanto lee la pagina, antes de que el bloque de consentimiento pueda pararla. El banner la quita de la pantalla, pero el tercero ya fue contactado. Escribela neutralizada en el HTML: type=text/plain, sin src y con data-consent-src y data-consent-category."]
     };
     for(var k = 0; k < inst.length; k++){
       var x = inst[k];
